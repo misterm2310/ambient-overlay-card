@@ -5,7 +5,7 @@
 
 // 🏷️ Versionsnummer: Wird sie erhöht und auf GitHub hochgeladen, legt
 // GitHub automatisch ein Release an (z. B. v1.0.9). Beta: "1.1.0-beta.1".
-const CARD_VERSION = "1.0.23-beta.2";
+const CARD_VERSION = "1.0.23-beta.3";
 
 /* ============================== CREDITS ============================== */
 // 🎩 Mister-M-Logo direkt in der Datei (die Karte ist nur eine einzige Datei,
@@ -4466,7 +4466,7 @@ function renderBoots(cfg, hass, hostEl) {
   const css = `
     ${overlayBaseCss("boots", `z-index:9998; opacity:${layerOpacity(cfg)};`)}
     .boot { position:absolute; bottom:0.5vh; width:72px; height:86px; transform-origin:bottom center; animation:bt-wiggle 7s ease-in-out infinite; }
-    .boot.left { left:1vw; } .boot.right { right:${advent ? "158px" : "1vw"}; }
+    .boot.left { left:1vw; } .boot.right { right:${advent ? "86px" : "1vw"}; }
     .boot .flip { width:100%; height:100%; transform:scaleX(-1); }
     @keyframes bt-wiggle { 0%,82%,100% { transform:rotate(0); } 85% { transform:rotate(-4deg); } 88% { transform:rotate(3deg); } 91% { transform:rotate(-2deg); } 94% { transform:rotate(0); } }
     .bt-glint { position:absolute; background:#ffe48a;
@@ -4479,7 +4479,7 @@ function renderBoots(cfg, hass, hostEl) {
 // 🕯️ Adventskranz: unten rechts, nur am 1. – 4. Advent-Sonntag. So viele
 // Kerzen brennen, wie Advent ist; schon öfter angezündete Kerzen sind ein
 // Stück kürzer. Für schwache Geräte (Fire TV) bewusst sparsam: der Kranz ist
-// ein festes Bild (wird nur einmal gezeichnet). Nur Flammen und Lichtkreise
+// ein festes Bild (wird nur einmal gezeichnet). Nur die Flammen
 // liegen als eigene kleine Ebenen darüber und flackern per transform/opacity
 // (läuft auf der Grafikkarte, kein Neuzeichnen vom Kranz, kein Filter).
 // cfg._now = anderes Datum (für die Editor-Vorschau des nächsten Advents).
@@ -4581,29 +4581,25 @@ function renderAdvent(cfg, hass, hostEl) {
   const date = cfg._now instanceof Date ? cfg._now : new Date();
   const n = adventNumber(date) || 1;
   const [VW, VH] = ADVENT_VB;
-  // Flammen + Lichtkreise als eigene Ebenen über dem festen Kranz-Bild
+  // Flammen als eigene Ebenen über dem festen Kranz-Bild (so groß wie Eule,
+  // Mond und Sonne: 78 px breit, ohne Lichtschein)
   let lights = "";
   for (let k = 0; k < n; k++) {
     const x = ADVENT_CANDLES[k][0], top = adventCandleTop(k, n) - 7;
     const left = (x / VW * 100).toFixed(2), tp = (top / VH * 100).toFixed(2);
-    lights += `<div class="adv-glow" style="left:${left}%;top:${tp}%;animation-delay:${clockDelay(3.1, k * 0.8)}s"></div>
-      <div class="adv-flame" style="left:${left}%;top:${tp}%;animation-delay:${clockDelay(1.7, k * 0.45)}s">
+    lights += `<div class="adv-flame" style="left:${left}%;top:${tp}%;animation-delay:${clockDelay(1.7, k * 0.45)}s">
         <svg viewBox="-8 -24 16 26" width="100%" height="100%"><path d="M0 -24 C7 -14 8 -5 0 1 C-8 -5 -7 -14 0 -24Z" fill="#ffd21f"/><path d="M0 -24 C7 -14 8 -5 0 1 C-8 -5 -7 -14 0 -24Z" fill="none" stroke="#ff9c1a" stroke-width="1.2"/><path d="M0 -13 C3 -8 3.5 -3 0 0 C-3.5 -3 -3 -8 0 -13Z" fill="#fffbe0"/></svg>
       </div>`;
   }
   const css = `
     ${overlayBaseCss("advent", `z-index:9998; opacity:${layerOpacity(cfg)};`)}
-    .advent .wreath { position:absolute; bottom:0; right:0; width:150px; height:${Math.round(150 * VH / VW)}px; }
+    .advent .wreath { position:absolute; bottom:0; right:0; width:78px; height:${Math.round(78 * VH / VW)}px; }
     .advent .wreath > svg { display:block; }
-    .advent .adv-glow { position:absolute; width:31%; aspect-ratio:1; border-radius:50%; transform:translate(-50%, -62%);
-      background:radial-gradient(circle, rgba(255,246,170,.75) 0 20%, rgba(255,236,140,.45) 45%, rgba(255,232,130,.26) 66%, rgba(255,232,130,0) 72%);
-      animation:adv-glow 3.1s ease-in-out infinite; }
-    .advent .adv-flame { position:absolute; width:8%; height:13%; transform:translate(-50%, -100%); transform-origin:50% 100%;
+    .advent .adv-flame { position:absolute; width:10%; height:16%; transform:translate(-50%, -100%); transform-origin:50% 100%;
       animation:adv-flicker 1.7s ease-in-out infinite; }
     .advent .adv-flame svg { display:block; overflow:visible; }
     @keyframes adv-flicker { 0%,100% { transform:translate(-50%, -100%) scale(1,1); } 30% { transform:translate(-50%, -100%) scale(.93,1.07); }
       55% { transform:translate(-50%, -100%) scale(1.05,.95); } 80% { transform:translate(-50%, -100%) scale(.97,1.03); } }
-    @keyframes adv-glow { 0%,100% { opacity:.85; } 50% { opacity:1; } 70% { opacity:.72; } }
   `;
   return { css, html: `<div class="advent" aria-hidden="true"><div class="wreath" data-candles="${n}">${adventWreathSvg(n)}${lights}</div></div>` };
 }
@@ -6012,6 +6008,7 @@ const GROUP_TEXT = {
 // darunter die letzten Neuerungen, Neuestes oben, höchstens 15.
 // Neuerungen der laufenden Beta (nur sichtbar, wenn CARD_VERSION "-beta" enthält)
 const AOC_BETA_NEWS = [
+  "🕯️ Adventskranz kleiner (so groß wie Eule, Mond und Sonne) und ohne runden Lichtschein hinter den Flammen",
   "🎄 Adventskranz neu gezeichnet: glänzende rote Kerzen mit großem, weichem Lichtschein, dichtes Tannengrün, Zapfen, goldene und rote Kugeln, Zimtstangen und große Schleife. Die Kerzen brennen von Advent zu Advent sichtbar runter. Der Kranz steht ganz rechts in der Ecke",
   "🕯️ Neu bei 🎉 Feiertage: Adventskranz unten rechts. Nur am 1., 2., 3. und 4. Advent-Sonntag, mit 1, 2, 3 oder 4 brennenden Kerzen, ganz ohne Sensor. Im Editor einzeln abschaltbar",
 ];
