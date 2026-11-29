@@ -5,7 +5,7 @@
 
 // 🏷️ Versionsnummer: Wird sie erhöht und auf GitHub hochgeladen, legt
 // GitHub automatisch ein Release an (z. B. v1.0.9). Beta: "1.1.0-beta.1".
-const CARD_VERSION = "1.0.22-beta.3";
+const CARD_VERSION = "1.0.22";
 
 /* ============================== CREDITS ============================== */
 // 🎩 Mister-M-Logo direkt in der Datei (die Karte ist nur eine einzige Datei,
@@ -5859,12 +5859,11 @@ const GROUP_TEXT = {
 // 🆕 "Was ist neu" im Editor: oben der orange Beta-Kasten (nur bei -beta),
 // darunter die letzten Neuerungen, Neuestes oben, höchstens 15.
 // Neuerungen der laufenden Beta (nur sichtbar, wenn CARD_VERSION "-beta" enthält)
-const AOC_BETA_NEWS = [
-  "🌕 <b>Supermond & Mondfinsternis:</b> Steht der Vollmond besonders nah an der Erde (Supermond, 2–4 Mal im Jahr, z. B. 24. Dezember 2026), wird der Mond oben rechts ein Stück größer. Bei einer Mondfinsternis färbt er sich rötlich, bei einer totalen Finsternis richtig kupferrot (nächste bei uns sichtbare: 31. Dezember 2028 am frühen Abend). Alles wird aus dem Datum berechnet, kein Sensor nötig, keine Extra-Last.",
-  "⭐ <b>Stern-Knopf bei den Credits:</b> Unten bei den Credits steht jetzt „Gefällt dir die Karte? Gib uns einen Stern“. Der Knopf öffnet nur die GitHub-Seite der Karte, dort oben rechts auf „☆ Star“ tippen. So sehe ich, wie viele die Karte mögen. Es wird nichts gezählt oder heimlich verschickt.",
-  "🎉 <b>Jetzt offiziell in HACS!</b> Die Ambient Overlay Card steht seit 27.11.2026 im HACS-Verzeichnis. Neue Nutzer finden sie einfach über die Suche (ab Home Assistant 2026.11: Einstellungen → Marketplace). Wer sie schon hat, muss nichts tun. Danke an alle, die getestet und mitgeholfen haben! Mehr unten bei den Credits.",
-];
+const AOC_BETA_NEWS = [];
 const AOC_NEWS = [
+  ["1.0.22", "🌕 Supermond wird etwas größer, 🔴 bei einer Mondfinsternis färbt sich der Mond rötlich (total: kupferrot), alles aus dem Datum berechnet"],
+  ["1.0.22", "⭐ Stern-Knopf bei den Credits: öffnet nur die GitHub-Seite der Karte, nichts wird gezählt"],
+  ["1.0.22", "🎉 Jetzt offiziell in HACS (ab Home Assistant 2026.11: Marketplace), einfach über die Suche finden"],
   ["1.0.21", "🔒 Sicherheit: Namen aus Home Assistant (z. B. vom Müll-Kalender) werden im Editor sicher angezeigt. 🎨 Die Farbwahl ist weg, Farben passen sich jetzt immer automatisch an Hell/Dunkel an (alte color-Angaben werden ignoriert)"],
   ["1.0.21", "⚡ Weniger Last bei gleicher Optik, gut für schwache Geräte wie den Fire TV"],
   ["1.0.21", "🚦 Bahnübergang mit Ampel, Andreaskreuz, Schranken und Laternen; 📢 Dampflok ruft „TUUT“"],
