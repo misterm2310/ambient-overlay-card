@@ -5,7 +5,7 @@
 
 // 🏷️ Versionsnummer: Wird sie erhöht und auf GitHub hochgeladen, legt
 // GitHub automatisch ein Release an (z. B. v1.0.9). Beta: "1.1.0-beta.1".
-const CARD_VERSION = "1.0.22";
+const CARD_VERSION = "1.0.23-beta.1";
 
 /* ============================== CREDITS ============================== */
 // 🎩 Mister-M-Logo direkt in der Datei (die Karte ist nur eine einzige Datei,
@@ -546,7 +546,7 @@ const COUNT_IS_INTERVAL_TEXT = {
 
   night_sky: "Wie oft der Komet vorbeizieht: Wenig ≈ alle 5-6 Min., Mittel ≈ alle 3-4 Min., Viel ≈ alle 1-2 Min. Steuert gleichzeitig die Anzahl der Sternschnuppen (3 / 5 / 8).",
   owl_birdhouse: "Wie oft tagsüber ein Vogel am Häuschen vorbeifliegt: Wenig ≈ alle 100 Sek., Mittel ≈ alle 60 Sek., Viel ≈ alle 30 Sek. (nachts sitzt dort die Eule, dann ohne Wirkung).",
-  holidays: "Halloween: Anzahl Kürbisse und Fledermäuse, wie oft Hexe und Gespenst kommen · Martini: wie oft der Laternenumzug kommt (Wenig ≈ alle 6 Min., Mittel ≈ alle 3-4 Min., Viel ≈ alle 1-2 Min.) · Nikolaus: Anzahl Sterne · Weihnachtsmann: wie oft er vorbeifliegt · Silvester: Anzahl Raketen · Valentinstag: Anzahl Herzen · Ostern: Anzahl Eier und wie oft der Hase hoppelt.",
+  holidays: "Halloween: Anzahl Kürbisse und Fledermäuse, wie oft Hexe und Gespenst kommen · Martini: wie oft der Laternenumzug kommt (Wenig ≈ alle 6 Min., Mittel ≈ alle 3-4 Min., Viel ≈ alle 1-2 Min.) · Adventskranz: immer gleich · Nikolaus: Anzahl Sterne · Weihnachtsmann: wie oft er vorbeifliegt · Silvester: Anzahl Raketen · Valentinstag: Anzahl Herzen · Ostern: Anzahl Eier und wie oft der Hase hoppelt.",
 };
 
 const EVENT_CAPABILITIES = {
@@ -4218,6 +4218,18 @@ function dayDiff(a, b) {
   return Math.round((ua - ub) / 86400000);
 }
 
+// 🕯️ Welcher Advent ist heute? 1 – 4 nur am Sonntag selbst, sonst 0.
+// Der 4. Advent ist der letzte Sonntag vor dem 25. Dezember (ist
+// Heiligabend ein Sonntag, ist das der 4. Advent). Die anderen liegen
+// jeweils eine Woche davor. Ganz ohne Sensor, nur aus dem Datum.
+function adventNumber(d) {
+  if (!(d instanceof Date) || d.getDay() !== 0) return 0;
+  const eve = new Date(d.getFullYear(), 11, 24);
+  const fourth = new Date(d.getFullYear(), 11, 24 - eve.getDay());
+  const k = dayDiff(fourth, d); // 0 = 4. Advent, 7 = 3. Advent ...
+  return k >= 0 && k <= 21 && k % 7 === 0 ? 4 - k / 7 : 0;
+}
+
 function entityIsOn(hass, eid) {
   return !!eid && hass?.states?.[eid]?.state === "on";
 }
@@ -4250,6 +4262,8 @@ const HOLIDAYS = [
     (d, cfg, hass) => (d.getMonth() === 9 && d.getDate() >= 29) || entityIsOn(hass, cfg?.halloween_sensor)],
   ["martini", "lanterns", "🏮", "Martini", "10. – 11. November, Laternenumzug",
     (d) => d.getMonth() === 10 && (d.getDate() === 10 || d.getDate() === 11)],
+  ["advent", "advent", "🕯️", "Adventskranz", "Nur an den 4 Advent-Sonntagen, 1 – 4 Kerzen brennen",
+    (d) => adventNumber(d) > 0],
   ["nikolaus", "boots", "👢", "Nikolaus", "5. – 6. Dezember, gefüllte Stiefel",
     (d) => d.getMonth() === 11 && (d.getDate() === 5 || d.getDate() === 6)],
   ["christmas", "santa", "🎅", "Weihnachtsmann", "Nur wenn der Weihnachts-Schalter an ist",
@@ -4437,6 +4451,10 @@ function bootSvg(id) {
 }
 
 function renderBoots(cfg, hass, hostEl) {
+  // Fällt Nikolaus auf einen Advent-Sonntag, steht rechts der Adventskranz:
+  // dann rückt der rechte Stiefel nach links neben den Kranz
+  const date = cfg._now instanceof Date ? cfg._now : new Date();
+  const advent = cfg.holiday_advent !== false && adventNumber(date) > 0;
   const stars = { low: 4, medium: 6, high: 10 }[cfg.count_preset || "medium"] || 6;
   const glints = getCachedRandomSet("boot-glints", 10, () => ({
     x: Math.random() * 12 + 2, b: Math.random() * 14 + 14, dur: Math.random() * 2 + 2.4, off: Math.random() * 10, s: Math.random() * 6 + 9,
@@ -4448,7 +4466,7 @@ function renderBoots(cfg, hass, hostEl) {
   const css = `
     ${overlayBaseCss("boots", `z-index:9998; opacity:${layerOpacity(cfg)};`)}
     .boot { position:absolute; bottom:0.5vh; width:72px; height:86px; transform-origin:bottom center; animation:bt-wiggle 7s ease-in-out infinite; }
-    .boot.left { left:1vw; } .boot.right { right:1vw; }
+    .boot.left { left:1vw; } .boot.right { right:${advent ? "158px" : "1vw"}; }
     .boot .flip { width:100%; height:100%; transform:scaleX(-1); }
     @keyframes bt-wiggle { 0%,82%,100% { transform:rotate(0); } 85% { transform:rotate(-4deg); } 88% { transform:rotate(3deg); } 91% { transform:rotate(-2deg); } 94% { transform:rotate(0); } }
     .bt-glint { position:absolute; background:#ffe48a;
@@ -4456,6 +4474,91 @@ function renderBoots(cfg, hass, hostEl) {
     @keyframes bt-twinkle { 0%,100% { opacity:.2; transform:scale(.6); } 50% { opacity:1; transform:scale(1); } }
   `;
   return { css, html: `<div class="boots" aria-hidden="true">${html}</div>` };
+}
+
+// 🕯️ Adventskranz: unten rechts, nur am 1. – 4. Advent-Sonntag. So viele
+// Kerzen brennen, wie Advent ist; schon öfter angezündete Kerzen sind ein
+// Stück kürzer. Für schwache Geräte (Fire TV) bewusst sparsam: ein festes
+// Bild, nur die Flammen flackern leicht (transform/opacity, kein Filter).
+// cfg._now = anderes Datum (für die Editor-Vorschau des nächsten Advents).
+function adventWreathSvg(n) {
+  // Tannengrün: feste Nadel-Büschel rund um einen flachen Ring (kein Zufall,
+  // damit der Kranz bei jedem Neuzeichnen gleich aussieht)
+  const tufts = (from, to) => {
+    let out = "";
+    // zwei Lagen (außen + innen), damit der Kranz schön dick wirkt
+    for (const [rx, ry, sh] of [[76, 21, 0], [64, 15, 0.5]]) for (let i = from; i < to; i++) {
+      const a = ((i + sh) / 36) * Math.PI * 2;
+      const x = 100 + Math.cos(a) * rx, y = 112 + Math.sin(a) * ry;
+      const rot = (Math.cos(a) * 35 + (i % 3 - 1) * 18).toFixed(0);
+      const col = ["#1f5a32", "#2a6e3c", "#174a29"][(i + (sh ? 1 : 0)) % 3];
+      out += `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${rot})">
+        <ellipse rx="18" ry="8" fill="${col}"/>
+        <path d="M-15 0 L15 0 M-9 -5 L-4 0 M-1 -6 L4 0 M7 -5 L11 0 M-9 5 L-4 0 M-1 6 L4 0 M7 5 L11 0" stroke="#3d8a4f" stroke-width="1.3" stroke-linecap="round"/></g>`;
+    }
+    return out;
+  };
+  // Hintere Hälfte: Winkel 180° – 360° (i 18 – 36), vordere Hälfte: 0° – 180°
+  const back = tufts(18, 36), front = tufts(0, 18);
+  // Kerzen: [x, Fuß-y, Breite] - hinten kleiner, vorne größer (Perspektive)
+  const spots = [[52, 104, 15], [148, 104, 15], [124, 124, 18], [76, 124, 18]];
+  const candle = ([x, base, w], k) => {
+    const lit = k < n;
+    // Kerze 1 brennt schon am längsten -> ist am kürzesten
+    const h = (base > 110 ? 50 : 44) - (lit ? (n - k) * 5 : 0);
+    const top = base - h, rx = (w / 2).toFixed(1);
+    let s = `<g class="cd">
+      <rect x="${x - w / 2}" y="${top}" width="${w}" height="${h}" rx="2.5" fill="url(#aoc-adv-wax)"/>
+      <ellipse cx="${x}" cy="${top}" rx="${rx}" ry="2.6" fill="#e3404e"/>
+      <path d="M${x - w / 2 + 3} ${top + 4} q-1 9 1 15" stroke="#ff8a8f" stroke-width="2" fill="none" stroke-linecap="round" opacity=".7"/>
+      <path d="M${x} ${top} v-5" stroke="#3b2a1e" stroke-width="1.6" stroke-linecap="round"/>`;
+    if (lit) {
+      s += `<circle class="adv-glow" style="animation-delay:${clockDelay(3.1, k * 0.8)}s" cx="${x}" cy="${top - 11}" r="24" fill="url(#aoc-adv-glow)"/>
+        <g class="adv-flame" style="animation-delay:${clockDelay(1.7, k * 0.45)}s">
+          <path d="M${x} ${top - 22} C${x + 6} ${top - 13} ${x + 5} ${top - 4} ${x} ${top - 3} C${x - 5} ${top - 4} ${x - 6} ${top - 13} ${x} ${top - 22}Z" fill="#ffb02e"/>
+          <path d="M${x} ${top - 16} C${x + 3} ${top - 10} ${x + 2.5} ${top - 5} ${x} ${top - 4.5} C${x - 2.5} ${top - 5} ${x - 3} ${top - 10} ${x} ${top - 16}Z" fill="#fff4c2"/>
+        </g>`;
+    }
+    return s + `</g>`;
+  };
+  // Hinten stehende Kerzen zuerst, damit die vorderen sie überdecken
+  const candlesBack = [0, 1].map((k) => candle(spots[k], k)).join("");
+  const candlesFront = [3, 2].map((k) => candle(spots[k], k)).join("");
+  const cone = (x, y, r) => `<g transform="translate(${x} ${y}) rotate(${r})">
+      <ellipse rx="6" ry="9" fill="#7a4a24"/>
+      <path d="M-5 -4 q5 3 10 0 M-6 1 q6 3 12 0 M-5 6 q5 3 10 0" stroke="#4e2e14" stroke-width="1.4" fill="none"/></g>`;
+  const berries = [[36, 118], [41, 122], [160, 117], [165, 121], [100, 92], [105, 95]]
+    .map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.2" fill="#c8202f"/><circle cx="${x - 1}" cy="${y - 1}" r="1" fill="#ff9a9f"/>`).join("");
+  return `<svg viewBox="0 0 200 150" style="width:100%;height:100%;overflow:visible">
+    <defs>
+      <linearGradient id="aoc-adv-wax" x1="0" x2="1"><stop offset="0" stop-color="#e8303f"/><stop offset=".55" stop-color="#c81e2e"/><stop offset="1" stop-color="#8f1220"/></linearGradient>
+      <radialGradient id="aoc-adv-glow"><stop offset="0" stop-color="#ffe38a" stop-opacity=".75"/><stop offset=".45" stop-color="#ffc94a" stop-opacity=".28"/><stop offset="1" stop-color="#ffc94a" stop-opacity="0"/></radialGradient>
+    </defs>
+    <ellipse cx="100" cy="130" rx="88" ry="12" fill="#000" opacity=".22"/>
+    ${back}${cone(70, 95, -30)}${cone(132, 94, 25)}${candlesBack}${front}${candlesFront}
+    ${cone(30, 112, 70)}${cone(172, 110, -70)}${berries}
+    <g transform="translate(100 128)">
+      <path d="M-2 2 L-11 17 L-6 15 L-3 20 Z" fill="#a8172a"/><path d="M2 2 L11 17 L6 15 L3 20 Z" fill="#a8172a"/>
+      <path d="M0 0 C-10 -14 -30 -12 -28 0 C-30 12 -10 14 0 0Z" fill="#c8202f"/>
+      <path d="M0 0 C10 -14 30 -12 28 0 C30 12 10 14 0 0Z" fill="#c8202f"/>
+      <path d="M-22 -3 C-16 -8 -8 -6 -3 -1 M22 -3 C16 -8 8 -6 3 -1" stroke="#ff6b78" stroke-width="1.6" fill="none" opacity=".7"/>
+      <ellipse rx="5" ry="5.5" fill="#e3404e"/>
+    </g>
+  </svg>`;
+}
+
+function renderAdvent(cfg, hass, hostEl) {
+  const date = cfg._now instanceof Date ? cfg._now : new Date();
+  const n = adventNumber(date) || 1;
+  const css = `
+    ${overlayBaseCss("advent", `z-index:9998; opacity:${layerOpacity(cfg)};`)}
+    .advent .wreath { position:absolute; bottom:0.5vh; right:0; width:150px; height:112px; }
+    .advent .adv-flame { transform-box:fill-box; transform-origin:50% 100%; animation:adv-flicker 1.7s ease-in-out infinite; }
+    .advent .adv-glow { animation:adv-glow 3.1s ease-in-out infinite; }
+    @keyframes adv-flicker { 0%,100% { transform:scale(1,1); } 30% { transform:scale(.94,1.06); } 55% { transform:scale(1.04,.95); } 80% { transform:scale(.97,1.03); } }
+    @keyframes adv-glow { 0%,100% { opacity:.85; } 50% { opacity:1; } 70% { opacity:.7; } }
+  `;
+  return { css, html: `<div class="advent" aria-hidden="true"><div class="wreath" data-candles="${n}">${adventWreathSvg(n)}</div></div>` };
 }
 
 // 🎆 Silvester: Raketen steigen auf und platzen in der oberen Hälfte zu
@@ -4563,7 +4666,7 @@ function renderEaster(cfg, hass, hostEl) {
 // mal hinter dem Eis). 1 = Himmel, 2 = am Boden, 3 = in der Luft vor dem
 // Zug, 4 = auf der Scheibe. Nicht genannt = Boden.
 const LAYER_STAGE = {
-  sun: 1, moon: 1, stars: 1, clouds: 1, night_sky: 1, lanterns: 1, boots: 1, easter: 1,
+  sun: 1, moon: 1, stars: 1, clouds: 1, night_sky: 1, lanterns: 1, boots: 1, advent: 1, easter: 1,
   snow: 3, rain: 3, rain_hint: 3, hail: 3, leaves: 3, blossoms: 3, fog: 3, lightning: 3, storm: 3, hearts: 3, fireworks: 3,
   dew: 4, frost: 4, icicles: 4,
 };
@@ -4597,6 +4700,7 @@ const RENDERERS = {
   icicles: renderIcicles,
   lanterns: renderLanterns,
   boots: renderBoots,
+  advent: renderAdvent,
   fireworks: renderFireworks,
   hearts: renderHearts,
   easter: renderEaster,
@@ -4892,6 +4996,7 @@ const EFFECT_DEFAULTS = {
   season_winter: true,
   holiday_halloween: true,
   holiday_martini: true,
+  holiday_advent: true,
   holiday_nikolaus: true,
   holiday_christmas: true,
   holiday_silvester: true,
@@ -5859,7 +5964,9 @@ const GROUP_TEXT = {
 // 🆕 "Was ist neu" im Editor: oben der orange Beta-Kasten (nur bei -beta),
 // darunter die letzten Neuerungen, Neuestes oben, höchstens 15.
 // Neuerungen der laufenden Beta (nur sichtbar, wenn CARD_VERSION "-beta" enthält)
-const AOC_BETA_NEWS = [];
+const AOC_BETA_NEWS = [
+  "🕯️ Neu bei 🎉 Feiertage: Adventskranz unten rechts. Nur am 1., 2., 3. und 4. Advent-Sonntag, mit 1, 2, 3 oder 4 brennenden Kerzen, ganz ohne Sensor. Im Editor einzeln abschaltbar",
+];
 const AOC_NEWS = [
   ["1.0.22", "🌕 Supermond wird etwas größer, 🔴 bei einer Mondfinsternis färbt sich der Mond rötlich (total: kupferrot), alles aus dem Datum berechnet"],
   ["1.0.22", "⭐ Stern-Knopf bei den Credits: öffnet nur die GitHub-Seite der Karte, nichts wird gezählt"],
@@ -7505,7 +7612,7 @@ class AmbientOverlayCardEditor extends HTMLElement {
     const next = nextHoliday(cfg);
     if (!next) return null;
     const [, event, em, name] = next.row;
-    const c = { ...cfg, color: "#ffffff" };
+    const c = { ...cfg, color: "#ffffff", _now: next.date };
     const when = `${next.date.getDate()}.${next.date.getMonth() + 1}.`;
     return { parts: [RENDERERS[event](c, this._hass, this)], label: `${em} ${name} (ab ${when})` };
   }

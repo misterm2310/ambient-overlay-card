@@ -33,7 +33,7 @@ Ein Klick öffnet es direkt in deinem Home Assistant: [![In HACS öffnen](https:
 - 🚂 **Dampflok** mit deiner Familie auf Flachwagen (nur wer zuhause ist), Gästen und Schlusswagen – im Wechsel mit einem 🚄 silbernen Schnellzug.
 - 🐕 **Tiere:** Labrador, 🦉 Eule & Vogelhäuschen, 🕷️ Spinne.
 - 🍂 **Jahreszeiten** von selbst: Blüten, Bienen, Laub, winzige Eiszapfen.
-- 🎉 **Feiertage** von selbst: Halloween, Martini, Nikolaus, Weihnachtsmann, Silvester, Valentinstag, Ostern – plus 🎂 Geburtstag und 🌠 Nachthimmel.
+- 🎉 **Feiertage** von selbst: Halloween, Martini, Adventskranz, Nikolaus, Weihnachtsmann, Silvester, Valentinstag, Ostern – plus 🎂 Geburtstag und 🌠 Nachthimmel.
 - 🧺 **Alles in einer Karte** mit „🕒 Wann anzeigen?“ zum Antippen statt YAML.
 - 🔋 **Akku-schonend** über CSS, pausiert im Hintergrund, Hell & Dunkel von selbst.
 
@@ -57,7 +57,7 @@ Ein Klick öffnet es direkt in deinem Home Assistant: [![In HACS öffnen](https:
 | 🌠 **Nachthimmel** | Sternschnuppen, Wunschstern und ein seltener Komet – jedes Teil einzeln an- und abwählbar. |
 | 🎂 **Geburtstags-Modus** | Luftballons, Konfetti, Wimpelkette mit eigenem Text (Höhe einstellbar) und Lichterkette – jedes Teil einzeln an- und abwählbar. |
 | 🍂 **Jahreszeiten** | Wechselt von selbst: 🌸 Frühling = Blüten in Rosa, Weiß und Flieder · 🐝 Sommer = Bienen · 🍂 Herbst = Laub, das ab und zu durchs Bild weht · 🧊 Winter = winzige Eiszapfen ganz oben (mit Tropfen) und glitzernde Eiskristalle. Welche Jahreszeit ist, sagt der Sensor der HA-Integration „Season“ – ohne Sensor bleibt der Effekt leer. Jede Jahreszeit einzeln abschaltbar. |
-| 🎉 **Feiertage** | Jeder Feiertag nur an seinen Tagen, jeder einzeln abschaltbar: 🎃 Halloween (29.–31.10. oder per Schalter: Kürbisse, Gespenst, Hexe, Spinnweben, Fledermäuse – jedes Teil einzeln) · 🏮 Martini (10.–11.11.: Laternenumzug unten, hinter dem Zug) · 👢 Nikolaus (5.–6.12.: gefüllte Stiefel in den unteren Ecken) · 🎅 Weihnachtsmann (nur solange dein Weihnachts-Schalter an ist: roter Schlitten mit Geschenke-Stapel und 4 Rentieren hintereinander, vorne Rudi mit leuchtend roter Nase, ab und zu fällt ein Geschenk heraus) · 🎆 Silvester (31.12.–1.1.: Feuerwerk in der oberen Hälfte) · 💕 Valentinstag (13.–14.2.: aufsteigende Herzen) · 🐰 Ostern (Palmsonntag bis Ostermontag, rechnet die Karte selbst aus: Gras mit Eiern und hoppelnder Osterhase, hinter dem Zug). |
+| 🎉 **Feiertage** | Jeder Feiertag nur an seinen Tagen, jeder einzeln abschaltbar: 🎃 Halloween (29.–31.10. oder per Schalter: Kürbisse, Gespenst, Hexe, Spinnweben, Fledermäuse – jedes Teil einzeln) · 🏮 Martini (10.–11.11.: Laternenumzug unten, hinter dem Zug) · 🕯️ Adventskranz (nur am 1., 2., 3. und 4. Advent-Sonntag selbst, ganz ohne Sensor: Kranz aus Tannengrün mit Zapfen und roter Schleife unten rechts, es brennen 1, 2, 3 oder 4 rote Kerzen mit sanftem Flackern; am Montag danach ist er wieder weg. Fällt der 2. Advent auf Nikolaus, rückt der rechte Stiefel neben den Kranz) · 👢 Nikolaus (5.–6.12.: gefüllte Stiefel in den unteren Ecken) · 🎅 Weihnachtsmann (nur solange dein Weihnachts-Schalter an ist: roter Schlitten mit Geschenke-Stapel und 4 Rentieren hintereinander, vorne Rudi mit leuchtend roter Nase, ab und zu fällt ein Geschenk heraus) · 🎆 Silvester (31.12.–1.1.: Feuerwerk in der oberen Hälfte) · 💕 Valentinstag (13.–14.2.: aufsteigende Herzen) · 🐰 Ostern (Palmsonntag bis Ostermontag, rechnet die Karte selbst aus: Gras mit Eiern und hoppelnder Osterhase, hinter dem Zug). |
 | 🎄 **Weihnachts-Look** | Solange dein Weihnachts-Schalter (`santa_sensor`) an ist: Weihnachtsmann-Schlitten bei den Feiertagen, festlich beladene Dampflok, Eule mit Nikolausmütze, Vogelhäuschen mit Schnee und blinkender Lichterkette (der Vogel trägt eine Mini-Mütze). Kein festes Datum. |
 | 👻 **Halloween-Look** | Am 31. Oktober ganz von selbst (oder per Schalter): Zug mit Kürbissen, Hexenkessel, Sarg und Süßigkeiten, Labrador mit Teufelshörnchen, Eule mit Hexenhut, Vogelhäuschen mit Kürbis und Spinnwebe (der Vogel trägt einen Mini-Hexenhut) und ein oranger Mond (in seiner echten Mondphase). |
 | 🕷️ **Spinne** | Spinne im Netz (verliert kurz den Halt und tut dann so, als wäre nichts gewesen). |
@@ -259,7 +259,7 @@ Anzahl und Deckkraft gelten bei der Automatik für **alle** Wetter-Effekte gemei
 | `owl_birdhouse` | 🦉🐦 Tags Vogelhäuschen, nachts Eule |
 | `birthday` | 🎂 Ballons, Konfetti, Wimpelkette mit Text, Lichterkette |
 | `seasons` | 🍂 Jahreszeiten: Blüten, Bienen, Laub, Eiszapfen – wechselt von selbst |
-| `holidays` | 🎉 Feiertage: Halloween, Martini, Nikolaus, Weihnachtsmann, Silvester, Valentinstag, Ostern |
+| `holidays` | 🎉 Feiertage: Halloween, Martini, Adventskranz, Nikolaus, Weihnachtsmann, Silvester, Valentinstag, Ostern |
 | `train` | 🚂 Dampflok mit Waggons, Familie, Gästen und Schlusswagen |
 | `dog` | 🐕 Goldener Labrador (optional Schütteln bei Regen) |
 | `spider` | 🕷️ Spinne im Netz mit roten Augen |
@@ -393,7 +393,7 @@ leaf_colors:
 | `night_shooting_stars` / `night_wishstar` / `night_comet` | `true` | Teile des Nachthimmels einzeln an/aus |
 | `season_entity` | – | Jahreszeiten: Sensor der Integration „Season“ (`spring`/`summer`/`autumn`/`winter`). Pflicht – ohne Sensor bleibt der Effekt leer |
 | `season_spring` / `season_summer` / `season_autumn` / `season_winter` | `true` | Jahreszeiten einzeln an/aus |
-| `holiday_halloween` / `holiday_martini` / `holiday_nikolaus` / `holiday_christmas` / `holiday_silvester` / `holiday_valentin` / `holiday_easter` | `true` | Feiertage einzeln an/aus |
+| `holiday_halloween` / `holiday_martini` / `holiday_advent` / `holiday_nikolaus` / `holiday_christmas` / `holiday_silvester` / `holiday_valentin` / `holiday_easter` | `true` | Feiertage einzeln an/aus |
 | `santa_sensor` | – | Schalter (`input_boolean`/`binary_sensor`/`switch`): an = Weihnachts-Ladung im Zug, bei den Feiertagen fliegt der Weihnachtsmann, bei Eule & Vogelhäuschen der Weihnachts-Look |
 | `dinner_sensor` | – | Schalter: an = Abendessen-Ladung im Zug (Weihnachten hat Vorrang) |
 | `crossing` | `on` | Zug: 🚦 Bahnübergang mitten im Bild (`off` = aus) |
