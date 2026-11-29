@@ -5,7 +5,7 @@
 
 // 🏷️ Versionsnummer: Wird sie erhöht und auf GitHub hochgeladen, legt
 // GitHub automatisch ein Release an (z. B. v1.0.9). Beta: "1.1.0-beta.1".
-const CARD_VERSION = "1.0.23-beta.4";
+const CARD_VERSION = "1.0.23-beta.5";
 
 /* ============================== CREDITS ============================== */
 // 🎩 Mister-M-Logo direkt in der Datei (die Karte ist nur eine einzige Datei,
@@ -1571,6 +1571,48 @@ function renderTrain(cfg, hass, hostEl) {
   };
   const customCargoList = customNames.map(makeCustomCargo);
 
+  // 🎄 Countdown-Waggon: Solange der Weihnachts-Schalter an ist, fährt mitten
+  // zwischen der Weihnachts-Ladung ein Flachwagen mit kleinem Schild mit (nur die Zahl der
+  // Tage bis Heiligabend, Lichterkette rundherum; nur in den 60 Tagen davor).
+  // Am 24.12. steht ein goldener Stern drauf, ab dem 25.12. ist er weg. Festes Bild, keine
+  // Animation (Fire TV). train_countdown: "off" schaltet ihn ab.
+  // cfg._now = anderes Datum (Vorschau/Test).
+  const today = cfg._now instanceof Date ? cfg._now : new Date();
+  const xmasDays = dayDiff(new Date(today.getFullYear(), 11, 24), today);
+  const countdownOn = santaActive && cfg.train_countdown !== "off" && xmasDays >= 0 && xmasDays <= 60;
+  const countdownCargo = () => {
+    // Grünes Schild, nur die Zahl (am 24.12. ein goldener Stern), rundherum
+    // eine Lichterkette wie die Schlusslampen: jedes Birnchen ist rot, darüber
+    // liegt ein blaues, das nur ein-/ausgeblendet wird (kein Farbwechsel =
+    // kaum Last). Nachbarn blinken gegengleich.
+    const [L, T, W, H] = [8.5, -12, 70, 42];
+    const pts = [];
+    // einmal rundherum im Uhrzeigersinn (22 Birnchen), damit Nachbarn
+    // immer abwechselnd blinken
+    for (let k = 0; k <= 7; k++) pts.push([L + k * W / 7, T]);
+    for (let k = 1; k <= 3; k++) pts.push([L + W, T + k * H / 4]);
+    for (let k = 7; k >= 0; k--) pts.push([L + k * W / 7, T + H]);
+    for (let k = 3; k >= 1; k--) pts.push([L, T + k * H / 4]);
+    const bulbs = pts.map(([x, y], i) => {
+      const cx = x.toFixed(1), cy = y.toFixed(1);
+      return `<circle cx="${cx}" cy="${cy}" r="2.8" fill="#ff2222" stroke="#1a1a1a" stroke-width=".8"/>`
+        + `<circle class="${i % 2 ? "cd-b" : "cd-a"}" cx="${cx}" cy="${cy}" r="2.8" fill="#2f7bff" stroke="#1a1a1a" stroke-width=".8"/>`
+        + `<circle cx="${(x - 0.8).toFixed(1)}" cy="${(y - 0.8).toFixed(1)}" r="1" fill="#ffffff" opacity=".6"/>`;
+    }).join("");
+    const inner = xmasDays === 0
+      ? `<path transform="translate(43.5 ${T + H / 2}) scale(1.3) translate(-43.5 -12.5)" d="M43.5,-1 l4.4,9 9.9,1.4 -7.2,7 1.7,9.9 -8.8,-4.7 -8.8,4.7 1.7,-9.9 -7.2,-7 9.9,-1.4z" fill="#ffd93d" stroke="#b8860b" stroke-width="1.2"/>`
+      : `<text x="43.5" y="${T + H / 2 + 11}" font-size="${xmasDays > 9 ? 31 : 33}" text-anchor="middle" fill="#ffffff" font-weight="bold">${xmasDays}</text>`;
+    return {
+      cargo: `
+        <rect x="27" y="${T + H}" width="3" height="${32 - T - H}" fill="#5a3a1e"/><rect x="57" y="${T + H}" width="3" height="${32 - T - H}" fill="#5a3a1e"/>
+        <rect x="${L}" y="${T}" width="${W}" height="${H}" rx="5" fill="#1f6b3a" stroke="#c8202f" stroke-width="2.4"/>
+        <rect x="${L}" y="${T}" width="${W}" height="${H}" rx="5" fill="none" stroke="#2b2b2b" stroke-width=".8"/>
+        ${inner}${bulbs}`,
+      window: "",
+    };
+  };
+  const countdownList = countdownOn ? [countdownCargo()] : [];
+
   // Gesamt-Waggon-Anzahl: vier feste + Personen + Freitext-Waggons. Nur
   // die ANZAHL wird hier gebraucht (für Positionen/Breite) - welche
   // konkrete Ladung in den ersten vier Waggons steckt, kommt erst weiter
@@ -1579,7 +1621,7 @@ function renderTrain(cfg, hass, hostEl) {
   // vor der Lok, warmer Schein ums Führerhaus, hellere Schlusslichter.
   // Alles feste Farbverläufe, die mitfahren - keine eigene Animation.
   const nightLights = hass?.states?.["sun.sun"]?.state === "below_horizon";
-  const wagonCount = 4 + personCargoList.length + customCargoList.length + 1 + garbage.length;
+  const wagonCount = 4 + personCargoList.length + customCargoList.length + 1 + garbage.length + countdownList.length;
   const WAGON_GAP = 93;
   const WAGON_X = Array.from({ length: wagonCount }, (_, i) => 4 + i * WAGON_GAP);
   // Rechts an die Flachwagen schließen sich an: der EINE geschlossene
@@ -1643,6 +1685,10 @@ function renderTrain(cfg, hass, hostEl) {
     .end-lamp-b {
       animation-delay: -0.7s;
     }
+    /* 🎄 Lichterkette am Countdown-Waggon: wie die Schlusslampen - das blaue
+       Birnchen über dem roten wird nur ein-/ausgeblendet, Nachbarn gegengleich */
+    .cd-a, .cd-b { animation: end-lamp-blink 1.4s steps(1) infinite; }
+    .cd-b { animation-delay: -0.7s; }
     @keyframes end-lamp-blink {
       0%, 49% { opacity: 0; }
       50%, 100% { opacity: 1; }
@@ -1826,6 +1872,8 @@ function renderTrain(cfg, hass, hostEl) {
     ...[...personCargoList].reverse(),
     { cargo: CARGO[cargo0], window: "" },
     { cargo: CARGO[cargo1], window: "" },
+    // 🎄 Countdown-Waggon in der Mitte der Weihnachts-Ladung (Marcos Wunsch)
+    ...countdownList,
     { cargo: CARGO[cargo2], window: "" },
     { cargo: CARGO[cargo3], window: "" },
   ];
@@ -6008,6 +6056,7 @@ const GROUP_TEXT = {
 // darunter die letzten Neuerungen, Neuestes oben, höchstens 15.
 // Neuerungen der laufenden Beta (nur sichtbar, wenn CARD_VERSION "-beta" enthält)
 const AOC_BETA_NEWS = [
+  "🎄 Countdown-Waggon am Zug: Solange der Weihnachts-Schalter an ist, fährt ein kleines Schild mit, auf dem nur die Zahl der Tage bis Heiligabend steht, mit rot-blau blinkender Lichterkette rundherum (am 24.12. ein goldener Stern). Im Editor beim Zug abschaltbar",
   "🕯️ Adventskranz etwas größer: 85 Pixel breit",
   "🕯️ Adventskranz kleiner (so groß wie Eule, Mond und Sonne) und ohne runden Lichtschein hinter den Flammen",
   "🎄 Adventskranz neu gezeichnet: glänzende rote Kerzen mit großem, weichem Lichtschein, dichtes Tannengrün, Zapfen, goldene und rote Kugeln, Zimtstangen und große Schleife. Die Kerzen brennen von Advent zu Advent sichtbar runter. Der Kranz steht ganz rechts in der Ecke",
@@ -6712,8 +6761,12 @@ class AmbientOverlayCardEditor extends HTMLElement {
           + `<input class="field" data-scope="${scope}" data-text="ice_text" type="text" maxlength="14" placeholder="z. B. Familienexpress" value="${escapeHtml(c.ice_text || "")}"/>`;
       }
       set += this._picker(scope, "🎅 Weihnachts-Schalter", "santa_sensor", B, "Ist er 'an', werden die Waggons festlich beladen: Schneemann, Weihnachtsmann, Geschenke und ein Geschenke-Sack.", "Schalter suchen, z. B. Weihnachten");
+      if (c.santa_sensor) {
+        set += this._label("🎄 Countdown-Waggon", `${scope}:train_countdown`, "Solange der Weihnachts-Schalter an ist, fährt mitten zwischen den Weihnachts-Waggons ein Waggon mit kleinem Schild mit: Darauf steht nur die Zahl der Tage bis Heiligabend, rundherum blinkt eine rot-blaue Lichterkette wie die Schlusslampen (nur in den 60 Tagen davor). Am 24.12. steht ein goldener Stern drauf, ab dem 25.12. ist er weg. Nur an der Dampflok.")
+          + this._seg(scope, "train_countdown", [["on", "An"], ["off", "Aus"]], c.train_countdown === "off" ? "off" : "on");
+      }
       set += this._picker(scope, "🍽️ Abendessen-Schalter", "dinner_sensor", B, "Ist er 'an', tragen die Waggons Geschirr, Braten, Nachtisch und Getränke. Weihnachten hat Vorrang.", "Schalter suchen, z. B. Abendessen");
-      if (c.santa_sensor) sum.push("Weihnachten");
+      if (c.santa_sensor) sum.push(c.train_countdown === "off" ? "Weihnachten" : "Weihnachten 🎄");
       if (c.dinner_sensor) sum.push("Abendessen");
       set += this._picker(scope, "🗑️ Müll-Kalender", "garbage_entity", ["calendar", "binary_sensor", "input_boolean", "sensor"],
         "Am Tag vor der Abholung (ab 12 Uhr) bis zum Abholtag 12 Uhr fährt als vorletzter Wagen (vor dem Schlusswagen mit den Lampen) ein Müll-Waggon mit. Die Tonne passt zum Namen im Kalender: Gelber Sack/Wertstoff = gelbe Säcke, Papier = blau, Bio = braun, Glas = grün, sonst schwarze Restmüll-Tonne. Zwei Abholungen am selben Tag = je Müllart ein eigener Waggon. Geht auch mit einem an/aus-Schalter oder einem Sensor, der die Tage zählt (1 = morgen).",
