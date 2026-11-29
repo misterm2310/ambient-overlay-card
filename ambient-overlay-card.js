@@ -5,7 +5,7 @@
 
 // 🏷️ Versionsnummer: Wird sie erhöht und auf GitHub hochgeladen, legt
 // GitHub automatisch ein Release an (z. B. v1.0.9). Beta: "1.1.0-beta.1".
-const CARD_VERSION = "1.0.23-beta.1";
+const CARD_VERSION = "1.0.23-beta.2";
 
 /* ============================== CREDITS ============================== */
 // 🎩 Mister-M-Logo direkt in der Datei (die Karte ist nur eine einzige Datei,
@@ -4478,87 +4478,134 @@ function renderBoots(cfg, hass, hostEl) {
 
 // 🕯️ Adventskranz: unten rechts, nur am 1. – 4. Advent-Sonntag. So viele
 // Kerzen brennen, wie Advent ist; schon öfter angezündete Kerzen sind ein
-// Stück kürzer. Für schwache Geräte (Fire TV) bewusst sparsam: ein festes
-// Bild, nur die Flammen flackern leicht (transform/opacity, kein Filter).
+// Stück kürzer. Für schwache Geräte (Fire TV) bewusst sparsam: der Kranz ist
+// ein festes Bild (wird nur einmal gezeichnet). Nur Flammen und Lichtkreise
+// liegen als eigene kleine Ebenen darüber und flackern per transform/opacity
+// (läuft auf der Grafikkarte, kein Neuzeichnen vom Kranz, kein Filter).
 // cfg._now = anderes Datum (für die Editor-Vorschau des nächsten Advents).
+const ADVENT_VB = [200, 170]; // Zeichenfläche (Breite, Höhe)
+// Kerzen: [x, Fuß-y, Breite, volle Höhe] - hinten etwas kleiner (Perspektive).
+// Reihenfolge = Reihenfolge des Anzündens (1. Advent = erste Kerze).
+// Im Zickzack verteilt, damit keine Kerze eine andere verdeckt.
+const ADVENT_CANDLES = [[84, 110, 22, 58], [154, 114, 22, 58], [122, 139, 25, 60], [48, 132, 24, 60]];
+
+function adventCandleTop(k, n) {
+  const [, base, , h] = ADVENT_CANDLES[k];
+  // Kerze 1 brennt schon am längsten -> ist am kürzesten
+  // (pro gebranntem Advent 7 Einheiten kürzer, die Kerze vom 1. Advent ist
+  // am 4. Advent also deutlich runtergebrannt)
+  return base - (h - (k < n ? (n - k) * 7 : 0));
+}
+
 function adventWreathSvg(n) {
-  // Tannengrün: feste Nadel-Büschel rund um einen flachen Ring (kein Zufall,
-  // damit der Kranz bei jedem Neuzeichnen gleich aussieht)
-  const tufts = (from, to) => {
-    let out = "";
-    // zwei Lagen (außen + innen), damit der Kranz schön dick wirkt
-    for (const [rx, ry, sh] of [[76, 21, 0], [64, 15, 0.5]]) for (let i = from; i < to; i++) {
-      const a = ((i + sh) / 36) * Math.PI * 2;
-      const x = 100 + Math.cos(a) * rx, y = 112 + Math.sin(a) * ry;
-      const rot = (Math.cos(a) * 35 + (i % 3 - 1) * 18).toFixed(0);
-      const col = ["#1f5a32", "#2a6e3c", "#174a29"][(i + (sh ? 1 : 0)) % 3];
-      out += `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${rot})">
-        <ellipse rx="18" ry="8" fill="${col}"/>
-        <path d="M-15 0 L15 0 M-9 -5 L-4 0 M-1 -6 L4 0 M7 -5 L11 0 M-9 5 L-4 0 M-1 6 L4 0 M7 5 L11 0" stroke="#3d8a4f" stroke-width="1.3" stroke-linecap="round"/></g>`;
+  const r1 = (v) => v.toFixed(1);
+  // Tannenzweig: Mittelstiel mit abstehenden Nadeln, einmal als <symbol>,
+  // dann viele Male wiederverwendet (spart Speicher und Zeichenzeit)
+  let needles = "M-19 0 L19 0";
+  for (let t = -17; t <= 17; t += 2.6) needles += ` M${r1(t)} 0 l4.2 -7.5 M${r1(t)} 0 l4.2 7.5`;
+  // Zweige rund um den Kranz in 3 Reihen, feste "Zufalls"-Werte (sieht bei
+  // jedem Neuzeichnen gleich aus)
+  const GREENS = ["#14532a", "#1d6b35", "#0f4423", "#277a3f"];
+  const sprigs = { back: "", front: "" };
+  [[86, 29, 30, 0], [74, 23, 28, 0.5], [60, 16, 24, 0.25]].forEach(([rx, ry, cnt, sh], row) => {
+    for (let i = 0; i < cnt; i++) {
+      const a = ((i + sh) / cnt) * Math.PI * 2;
+      const x = 100 + Math.cos(a) * rx, y = 127 + Math.sin(a) * ry;
+      const jit = ((i * 37 + row * 11) % 9) - 4;
+      const rot = Math.atan2(Math.sin(a) * 0.45, Math.cos(a)) * 180 / Math.PI + jit * 6;
+      const sc = (0.85 + ((i * 13 + row * 5) % 5) * 0.07).toFixed(2);
+      const g = `<use href="#aoc-adv-sprig" color="${GREENS[(i + row) % 4]}" transform="translate(${r1(x)} ${r1(y)}) rotate(${rot.toFixed(0)}) scale(${sc})"/>`;
+      if (Math.sin(a) < 0) sprigs.back += g; else sprigs.front += g;
     }
-    return out;
+  });
+  const candle = (k) => {
+    const [x, base, w] = ADVENT_CANDLES[k];
+    const lit = k < n, top = adventCandleTop(k, n), h = base - top, l = x - w / 2;
+    return `<g>
+      <rect x="${l}" y="${top}" width="${w}" height="${h}" fill="url(#aoc-adv-wax)"/>
+      <ellipse cx="${x}" cy="${base}" rx="${w / 2}" ry="3.5" fill="#8a0c14"/>
+      <rect x="${r1(l + w * 0.16)}" y="${top + 4}" width="${r1(w * 0.12)}" height="${h - 8}" rx="1.5" fill="#fff" opacity=".35"/>
+      <ellipse cx="${x}" cy="${top}" rx="${w / 2}" ry="4" fill="${lit ? "url(#aoc-adv-toplit)" : "#c3141f"}"/>
+      <ellipse cx="${x}" cy="${top + 0.6}" rx="${r1(w / 2 - 3)}" ry="2.4" fill="${lit ? "#f6a37a" : "#9e0f19"}"/>
+      <path d="M${x} ${top} v-7" stroke="#2b1d14" stroke-width="1.8" stroke-linecap="round"/>
+    </g>`;
   };
-  // Hintere Hälfte: Winkel 180° – 360° (i 18 – 36), vordere Hälfte: 0° – 180°
-  const back = tufts(18, 36), front = tufts(0, 18);
-  // Kerzen: [x, Fuß-y, Breite] - hinten kleiner, vorne größer (Perspektive)
-  const spots = [[52, 104, 15], [148, 104, 15], [124, 124, 18], [76, 124, 18]];
-  const candle = ([x, base, w], k) => {
-    const lit = k < n;
-    // Kerze 1 brennt schon am längsten -> ist am kürzesten
-    const h = (base > 110 ? 50 : 44) - (lit ? (n - k) * 5 : 0);
-    const top = base - h, rx = (w / 2).toFixed(1);
-    let s = `<g class="cd">
-      <rect x="${x - w / 2}" y="${top}" width="${w}" height="${h}" rx="2.5" fill="url(#aoc-adv-wax)"/>
-      <ellipse cx="${x}" cy="${top}" rx="${rx}" ry="2.6" fill="#e3404e"/>
-      <path d="M${x - w / 2 + 3} ${top + 4} q-1 9 1 15" stroke="#ff8a8f" stroke-width="2" fill="none" stroke-linecap="round" opacity=".7"/>
-      <path d="M${x} ${top} v-5" stroke="#3b2a1e" stroke-width="1.6" stroke-linecap="round"/>`;
-    if (lit) {
-      s += `<circle class="adv-glow" style="animation-delay:${clockDelay(3.1, k * 0.8)}s" cx="${x}" cy="${top - 11}" r="24" fill="url(#aoc-adv-glow)"/>
-        <g class="adv-flame" style="animation-delay:${clockDelay(1.7, k * 0.45)}s">
-          <path d="M${x} ${top - 22} C${x + 6} ${top - 13} ${x + 5} ${top - 4} ${x} ${top - 3} C${x - 5} ${top - 4} ${x - 6} ${top - 13} ${x} ${top - 22}Z" fill="#ffb02e"/>
-          <path d="M${x} ${top - 16} C${x + 3} ${top - 10} ${x + 2.5} ${top - 5} ${x} ${top - 4.5} C${x - 2.5} ${top - 5} ${x - 3} ${top - 10} ${x} ${top - 16}Z" fill="#fff4c2"/>
-        </g>`;
-    }
-    return s + `</g>`;
-  };
-  // Hinten stehende Kerzen zuerst, damit die vorderen sie überdecken
-  const candlesBack = [0, 1].map((k) => candle(spots[k], k)).join("");
-  const candlesFront = [3, 2].map((k) => candle(spots[k], k)).join("");
-  const cone = (x, y, r) => `<g transform="translate(${x} ${y}) rotate(${r})">
-      <ellipse rx="6" ry="9" fill="#7a4a24"/>
-      <path d="M-5 -4 q5 3 10 0 M-6 1 q6 3 12 0 M-5 6 q5 3 10 0" stroke="#4e2e14" stroke-width="1.4" fill="none"/></g>`;
-  const berries = [[36, 118], [41, 122], [160, 117], [165, 121], [100, 92], [105, 95]]
-    .map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.2" fill="#c8202f"/><circle cx="${x - 1}" cy="${y - 1}" r="1" fill="#ff9a9f"/>`).join("");
-  return `<svg viewBox="0 0 200 150" style="width:100%;height:100%;overflow:visible">
+  const ball = (x, y, r, gold) => `<circle cx="${x}" cy="${y}" r="${r}" fill="url(#aoc-adv-${gold ? "gold" : "red"})"/>`;
+  const cone = (x, y, rot, s = 1) => `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${s})">
+      <ellipse rx="8" ry="11" fill="#5a3216"/>
+      <path d="M-7 -6 q3.5 3 7 0 q3.5 3 7 0 M-8 -1 q4 3 8 0 q4 3 8 0 M-7.5 4 q3.7 3 7.5 0 q3.7 3 7.5 0 M-5 8.5 q2.5 2.5 5 0 q2.5 2.5 5 0 M-4 -10 q2 2 4 0 q2 2 4 0"
+        stroke="#a8743f" stroke-width="1.6" fill="none" stroke-linecap="round"/></g>`;
+  const cinnamon = (x, y, rot) => `<g transform="translate(${x} ${y}) rotate(${rot})">
+      <rect x="-14" y="-3.2" width="28" height="6.4" rx="3" fill="#b5652a"/>
+      <rect x="-14" y="-3.2" width="28" height="2.4" rx="1.2" fill="#d98b45"/>
+      <ellipse cx="14" cy="0" rx="2" ry="3.2" fill="#7a3d14"/></g>`;
+  // Rote Bänder, die durchs Grün laufen (hinten)
+  const ribbonsBack = `
+    <path d="M30 112 C40 98 58 96 70 102" stroke="url(#aoc-adv-ribbon)" stroke-width="9" fill="none" stroke-linecap="round"/>
+    <path d="M118 98 C134 94 156 98 170 112" stroke="url(#aoc-adv-ribbon)" stroke-width="9" fill="none" stroke-linecap="round"/>`;
+  // Große glänzende Schleife vorne mit langen Bändern
+  const bow = `<g transform="translate(86 148) scale(.85)">
+      <path d="M-3 2 C-10 14 -22 22 -30 32 L-22 33 L-17 40 C-10 28 -4 16 2 4Z" fill="#a50d18"/>
+      <path d="M3 2 C8 14 14 24 26 30 L19 34 L20 42 C8 32 2 18 -1 5Z" fill="#c4121d"/>
+      <path d="M0 0 C-8 -22 -40 -22 -36 -4 C-34 8 -12 6 0 0Z" fill="url(#aoc-adv-ribbon)"/>
+      <path d="M0 0 C10 -22 42 -20 38 -2 C36 10 12 6 0 0Z" fill="url(#aoc-adv-ribbon)"/>
+      <path d="M-30 -10 C-24 -16 -12 -12 -5 -3 M31 -9 C24 -15 12 -11 5 -3" stroke="#ff8a8a" stroke-width="2.2" fill="none" stroke-linecap="round" opacity=".8"/>
+      <ellipse cx="0" cy="1" rx="7" ry="6.5" fill="#d8141f"/><ellipse cx="-1.5" cy="-1" rx="3" ry="2" fill="#ff7b7b" opacity=".8"/>
+    </g>`;
+  return `<svg viewBox="0 0 ${ADVENT_VB[0]} ${ADVENT_VB[1]}" style="width:100%;height:100%;overflow:visible">
     <defs>
-      <linearGradient id="aoc-adv-wax" x1="0" x2="1"><stop offset="0" stop-color="#e8303f"/><stop offset=".55" stop-color="#c81e2e"/><stop offset="1" stop-color="#8f1220"/></linearGradient>
-      <radialGradient id="aoc-adv-glow"><stop offset="0" stop-color="#ffe38a" stop-opacity=".75"/><stop offset=".45" stop-color="#ffc94a" stop-opacity=".28"/><stop offset="1" stop-color="#ffc94a" stop-opacity="0"/></radialGradient>
+      <symbol id="aoc-adv-sprig" overflow="visible"><path d="${needles}" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" fill="none"/></symbol>
+      <linearGradient id="aoc-adv-wax" x1="0" x2="1"><stop offset="0" stop-color="#8e0b13"/><stop offset=".22" stop-color="#e3121e"/><stop offset=".4" stop-color="#ff3b3b"/><stop offset=".62" stop-color="#e0111c"/><stop offset="1" stop-color="#7a0910"/></linearGradient>
+      <radialGradient id="aoc-adv-toplit" cx=".5" cy=".3"><stop offset="0" stop-color="#ffd2a8"/><stop offset="1" stop-color="#f07a5a"/></radialGradient>
+      <linearGradient id="aoc-adv-ribbon" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff4a4a"/><stop offset=".5" stop-color="#e0101c"/><stop offset="1" stop-color="#9c0a14"/></linearGradient>
+      <radialGradient id="aoc-adv-gold" cx=".35" cy=".35"><stop offset="0" stop-color="#fff6c0"/><stop offset=".45" stop-color="#e8b520"/><stop offset="1" stop-color="#8a5e00"/></radialGradient>
+      <radialGradient id="aoc-adv-red" cx=".35" cy=".35"><stop offset="0" stop-color="#ffb0a0"/><stop offset=".45" stop-color="#d8141f"/><stop offset="1" stop-color="#6e0610"/></radialGradient>
+      <radialGradient id="aoc-adv-shadow"><stop offset="0" stop-color="#000" stop-opacity=".35"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
     </defs>
-    <ellipse cx="100" cy="130" rx="88" ry="12" fill="#000" opacity=".22"/>
-    ${back}${cone(70, 95, -30)}${cone(132, 94, 25)}${candlesBack}${front}${candlesFront}
-    ${cone(30, 112, 70)}${cone(172, 110, -70)}${berries}
-    <g transform="translate(100 128)">
-      <path d="M-2 2 L-11 17 L-6 15 L-3 20 Z" fill="#a8172a"/><path d="M2 2 L11 17 L6 15 L3 20 Z" fill="#a8172a"/>
-      <path d="M0 0 C-10 -14 -30 -12 -28 0 C-30 12 -10 14 0 0Z" fill="#c8202f"/>
-      <path d="M0 0 C10 -14 30 -12 28 0 C30 12 10 14 0 0Z" fill="#c8202f"/>
-      <path d="M-22 -3 C-16 -8 -8 -6 -3 -1 M22 -3 C16 -8 8 -6 3 -1" stroke="#ff6b78" stroke-width="1.6" fill="none" opacity=".7"/>
-      <ellipse rx="5" ry="5.5" fill="#e3404e"/>
-    </g>
+    <ellipse cx="100" cy="146" rx="98" ry="20" fill="url(#aoc-adv-shadow)"/>
+    <ellipse cx="100" cy="127" rx="78" ry="25" fill="none" stroke="#123d22" stroke-width="20"/>
+    ${sprigs.back}${ribbonsBack}
+    ${cone(42, 112, -25, 0.9)}${cinnamon(152, 108, 18)}${ball(52, 104, 4, true)}${ball(100, 101, 4, true)}${ball(112, 103, 3.4, false)}${ball(160, 116, 3.6, true)}
+    ${candle(0)}${candle(1)}
+    ${sprigs.front}
+    ${cinnamon(44, 134, -20)}${cinnamon(150, 140, 30)}
+    ${cone(160, 124, 20)}${cone(60, 150, -10, 0.9)}${cone(132, 152, 15, 0.85)}
+    ${candle(2)}${candle(3)}
+    ${ball(28, 124, 4.5, true)}${ball(36, 140, 4, false)}${ball(172, 132, 4.5, false)}${ball(178, 120, 3.6, true)}
+    ${ball(56, 132, 3.8, true)}${ball(146, 128, 3.8, true)}${ball(110, 156, 4.2, false)}${ball(70, 158, 4, true)}${ball(150, 156, 3.8, true)}${ball(44, 154, 3.6, false)}
+    ${bow}
   </svg>`;
 }
 
 function renderAdvent(cfg, hass, hostEl) {
   const date = cfg._now instanceof Date ? cfg._now : new Date();
   const n = adventNumber(date) || 1;
+  const [VW, VH] = ADVENT_VB;
+  // Flammen + Lichtkreise als eigene Ebenen über dem festen Kranz-Bild
+  let lights = "";
+  for (let k = 0; k < n; k++) {
+    const x = ADVENT_CANDLES[k][0], top = adventCandleTop(k, n) - 7;
+    const left = (x / VW * 100).toFixed(2), tp = (top / VH * 100).toFixed(2);
+    lights += `<div class="adv-glow" style="left:${left}%;top:${tp}%;animation-delay:${clockDelay(3.1, k * 0.8)}s"></div>
+      <div class="adv-flame" style="left:${left}%;top:${tp}%;animation-delay:${clockDelay(1.7, k * 0.45)}s">
+        <svg viewBox="-8 -24 16 26" width="100%" height="100%"><path d="M0 -24 C7 -14 8 -5 0 1 C-8 -5 -7 -14 0 -24Z" fill="#ffd21f"/><path d="M0 -24 C7 -14 8 -5 0 1 C-8 -5 -7 -14 0 -24Z" fill="none" stroke="#ff9c1a" stroke-width="1.2"/><path d="M0 -13 C3 -8 3.5 -3 0 0 C-3.5 -3 -3 -8 0 -13Z" fill="#fffbe0"/></svg>
+      </div>`;
+  }
   const css = `
     ${overlayBaseCss("advent", `z-index:9998; opacity:${layerOpacity(cfg)};`)}
-    .advent .wreath { position:absolute; bottom:0.5vh; right:0; width:150px; height:112px; }
-    .advent .adv-flame { transform-box:fill-box; transform-origin:50% 100%; animation:adv-flicker 1.7s ease-in-out infinite; }
-    .advent .adv-glow { animation:adv-glow 3.1s ease-in-out infinite; }
-    @keyframes adv-flicker { 0%,100% { transform:scale(1,1); } 30% { transform:scale(.94,1.06); } 55% { transform:scale(1.04,.95); } 80% { transform:scale(.97,1.03); } }
-    @keyframes adv-glow { 0%,100% { opacity:.85; } 50% { opacity:1; } 70% { opacity:.7; } }
+    .advent .wreath { position:absolute; bottom:0; right:0; width:150px; height:${Math.round(150 * VH / VW)}px; }
+    .advent .wreath > svg { display:block; }
+    .advent .adv-glow { position:absolute; width:31%; aspect-ratio:1; border-radius:50%; transform:translate(-50%, -62%);
+      background:radial-gradient(circle, rgba(255,246,170,.75) 0 20%, rgba(255,236,140,.45) 45%, rgba(255,232,130,.26) 66%, rgba(255,232,130,0) 72%);
+      animation:adv-glow 3.1s ease-in-out infinite; }
+    .advent .adv-flame { position:absolute; width:8%; height:13%; transform:translate(-50%, -100%); transform-origin:50% 100%;
+      animation:adv-flicker 1.7s ease-in-out infinite; }
+    .advent .adv-flame svg { display:block; overflow:visible; }
+    @keyframes adv-flicker { 0%,100% { transform:translate(-50%, -100%) scale(1,1); } 30% { transform:translate(-50%, -100%) scale(.93,1.07); }
+      55% { transform:translate(-50%, -100%) scale(1.05,.95); } 80% { transform:translate(-50%, -100%) scale(.97,1.03); } }
+    @keyframes adv-glow { 0%,100% { opacity:.85; } 50% { opacity:1; } 70% { opacity:.72; } }
   `;
-  return { css, html: `<div class="advent" aria-hidden="true"><div class="wreath" data-candles="${n}">${adventWreathSvg(n)}</div></div>` };
+  return { css, html: `<div class="advent" aria-hidden="true"><div class="wreath" data-candles="${n}">${adventWreathSvg(n)}${lights}</div></div>` };
 }
 
 // 🎆 Silvester: Raketen steigen auf und platzen in der oberen Hälfte zu
@@ -5965,6 +6012,7 @@ const GROUP_TEXT = {
 // darunter die letzten Neuerungen, Neuestes oben, höchstens 15.
 // Neuerungen der laufenden Beta (nur sichtbar, wenn CARD_VERSION "-beta" enthält)
 const AOC_BETA_NEWS = [
+  "🎄 Adventskranz neu gezeichnet: glänzende rote Kerzen mit großem, weichem Lichtschein, dichtes Tannengrün, Zapfen, goldene und rote Kugeln, Zimtstangen und große Schleife. Die Kerzen brennen von Advent zu Advent sichtbar runter. Der Kranz steht ganz rechts in der Ecke",
   "🕯️ Neu bei 🎉 Feiertage: Adventskranz unten rechts. Nur am 1., 2., 3. und 4. Advent-Sonntag, mit 1, 2, 3 oder 4 brennenden Kerzen, ganz ohne Sensor. Im Editor einzeln abschaltbar",
 ];
 const AOC_NEWS = [
