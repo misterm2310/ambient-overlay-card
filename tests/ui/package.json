@@ -1,0 +1,8 @@
+{
+  "name": "ambient-overlay-card-ui-test",
+  "private": true,
+  "type": "module",
+  "description": "Browser-Test der Ambient-Karte (ohne Home Assistant)",
+  "scripts": { "test": "node ui.test.mjs" },
+  "dependencies": { "playwright": "1.63.0" }
+}

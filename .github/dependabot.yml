@@ -1,0 +1,9 @@
+# 🐶 Wachhund: schaut einmal im Monat, ob die GitHub-Actions (checkout, setup-node …)
+# veraltet sind, und macht dann einen Vorschlag (Pull Request). Nichts wird
+# automatisch übernommen – Marco entscheidet selbst.
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"

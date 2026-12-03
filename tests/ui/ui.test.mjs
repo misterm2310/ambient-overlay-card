@@ -1,0 +1,108 @@
+// 🧪 Browser-Test der Ambient-Karte (ganz ohne Home Assistant: hass wird nur vorgetäuscht).
+// Prüft: Karte lädt ohne JavaScript-Fehler, Editor öffnet, Regen, Schnee, Zug und Feiertage erscheinen.
+// Start: node tests/ui/ui.test.mjs   (OUT=<ordner> speichert zusätzlich Bildschirmfotos)
+import { chromium } from "playwright";
+import fs from "fs"; import path from "path"; import { fileURLToPath } from "url";
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+const OUT = process.env.OUT || "";
+const card = fs.readFileSync(path.join(root, "ambient-overlay-card.js"), "utf8");
+
+// Lokal liegt Chromium unter /opt/pw-browsers, in GitHub installiert "npx playwright install" ihn selbst.
+const exe = fs.existsSync("/opt/pw-browsers/chromium") ? "/opt/pw-browsers/chromium" : undefined;
+const browser = await chromium.launch(exe ? { executablePath: exe } : {});
+
+// 🏠 Vorgetäuschtes Home Assistant: nur die Entitäten, die der Test braucht
+const fakeHass = (weather) => ({
+  states: {
+    "weather.home": { entity_id: "weather.home", state: weather, attributes: { temperature: weather === "snowy" ? -2 : 8, wind_speed: 10 } },
+    "sun.sun": { entity_id: "sun.sun", state: "above_horizon", attributes: {} },
+  },
+  themes: { darkMode: false }, language: "de", locale: { language: "de" },
+});
+
+// Lädt eine frische Seite mit einer Karte und gibt Fehler + Seite zurück
+async function cardPage(config, weather = "sunny", { now } = {}) {
+  const page = await browser.newPage({ viewport: { width: 1000, height: 600 }, deviceScaleFactor: 1, locale: "de-DE" });
+  const errs = [];
+  page.on("pageerror", (e) => errs.push(String(e)));
+  page.on("console", (m) => { if (m.type() === "error") errs.push(m.text()); });
+  if (now) await page.clock.install({ time: now });
+  await page.setContent(`<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0;background:#dde3ea">
+    <script>customElements.define("ha-card", class extends HTMLElement {});</script>
+    <div id="wrap"></div></body></html>`);
+  await page.addScriptTag({ content: card });
+  await page.evaluate(({ config, hass }) => {
+    // Funktionen lassen sich nicht in den Browser schicken, deshalb erst hier dazu
+    hass.connection = { subscribeMessage: async () => () => {} };
+    hass.callWS = async () => ({}); hass.callService = async () => {};
+    const c = document.createElement("ambient-overlay-card");
+    c.setConfig(config);
+    document.getElementById("wrap").appendChild(c);
+    c.hass = hass;
+    window.__card = c;
+  }, { config, hass: fakeHass(weather) });
+  await page.waitForTimeout(800);
+  return { page, errs };
+}
+
+// Wie viele Elemente passen auf den Selektor im Effekt-Bereich (hängt an document.body, eigener Shadow-Root)?
+const countIn = (page, sel) => page.evaluate((sel) => {
+  let n = 0;
+  const walk = (r) => { n += r.querySelectorAll(sel).length; r.querySelectorAll("*").forEach((el) => el.shadowRoot && walk(el.shadowRoot)); };
+  walk(document); return n;
+}, sel);
+
+const res = {}; const allErrs = [];
+async function run(name, config, weather, sel, opts) {
+  const { page, errs } = await cardPage(config, weather, opts);
+  res[name] = await countIn(page, sel);
+  if (OUT) await page.screenshot({ path: `${OUT}/${name}.png` });
+  allErrs.push(...errs.map((e) => `${name}: ${e}`));
+  await page.close();
+}
+
+await run("nachthimmel", { event: "night_sky" }, "sunny", ".aoc-layer, div, svg");
+await run("regen", { event: "weather_auto", weather_entity: "weather.home" }, "rainy", ".rain .drop");
+await run("sonne-ohne-regen", { event: "weather_auto", weather_entity: "weather.home" }, "sunny", ".rain .drop, .snowflake");
+await run("schnee", { event: "weather_auto", weather_entity: "weather.home" }, "snowy", ".snowflake");
+await run("zug", { event: "train" }, "sunny", ".train-wheel");
+// 🎉 Feiertage: Halloween am 31.10., Adventskranz am 1. Advent 2026 (29.11.), aber nicht am Montag danach
+await run("halloween", { event: "holidays" }, "sunny", ".pumpkin, .ghost-box, .witch-box", { now: new Date("2026-10-31T12:00:00") });
+await run("advent", { event: "holidays" }, "sunny", ".advent", { now: new Date("2026-11-29T12:00:00") });
+await run("advent-montag", { event: "holidays" }, "sunny", ".advent", { now: new Date("2026-11-30T12:00:00") });
+
+// 🛠️ Editor öffnet und zeigt die Effekt-Kacheln
+{
+  const page = await browser.newPage({ viewport: { width: 600, height: 900 } });
+  const errs = []; page.on("pageerror", (e) => errs.push(String(e)));
+  await page.setContent(`<!doctype html><html><body></body></html>`);
+  await page.addScriptTag({ content: card });
+  res.editor = await page.evaluate(async () => {
+    const ed = await customElements.get("ambient-overlay-card").getConfigElement();
+    ed.hass = { states: {}, themes: {}, language: "de" };
+    ed.setConfig({ event: "night_sky" });
+    document.body.appendChild(ed);
+    await new Promise((r) => setTimeout(r, 500));
+    return { tiles: ed.shadowRoot.querySelectorAll(".tile, [data-event]").length, text: ed.shadowRoot.textContent.length };
+  });
+  if (OUT) await page.screenshot({ path: `${OUT}/editor.png`, fullPage: true });
+  allErrs.push(...errs.map((e) => `editor: ${e}`));
+  await page.close();
+}
+await browser.close();
+
+let fails = 0;
+const check = (name, ok) => { console.log(`${ok ? "✅" : "❌"} ${name}`); if (!ok) fails++; };
+check("Nachthimmel: Karte lädt und zeichnet etwas", res.nachthimmel > 0);
+check("🌧️ Regen: Tropfen erscheinen", res.regen > 0);
+check("☀️ Sonne: kein Regen, kein Schnee", res["sonne-ohne-regen"] === 0);
+check("❄️ Schnee: Flocken erscheinen", res.schnee > 0);
+check("🚂 Zug: Räder sind da", res.zug > 0);
+check("🎃 Halloween am 31.10.: Kürbis, Gespenst oder Hexe da", res.halloween > 0);
+check("🕯️ Adventskranz am 1. Advent da", res.advent > 0);
+check("🕯️ Adventskranz am Montag danach wieder weg", res["advent-montag"] === 0);
+check("🛠️ Editor öffnet mit Effekt-Kacheln", res.editor.tiles > 0 && res.editor.text > 0);
+check("keine JavaScript-Fehler", allErrs.length === 0);
+if (allErrs.length) console.log(allErrs.join("\n"));
+console.log(fails ? `\n${fails} Fehler (${JSON.stringify(res)})` : "\nAlles ok 🎉");
+process.exit(fails ? 1 : 0);

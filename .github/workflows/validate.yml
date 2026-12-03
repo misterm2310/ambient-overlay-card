@@ -26,6 +26,26 @@ jobs:
           fi
           echo "✅ Version $V"
 
+  browser:
+    # 🧪 Browser-Test: lädt die Karte in einen echten Browser (ohne Home Assistant)
+    # und prüft: keine JavaScript-Fehler, Regen, Schnee, Zug, Feiertage und Editor.
+    # Erst wenn das auch grün ist, gibt es ein Release.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Browser-Test vorbereiten
+        working-directory: tests/ui
+        run: |
+          npm install --no-audit --no-fund
+          # Ist der Ubuntu-Server mal nicht erreichbar, den Browser ohne Zusatz-Pakete holen
+          npx playwright install --with-deps chromium || { echo "::warning::Ubuntu-Pakete nicht erreichbar – Browser ohne Zusatz-Pakete"; npx playwright install chromium; }
+      - name: Browser-Test
+        working-directory: tests/ui
+        run: node ui.test.mjs
+
   hacs:
     runs-on: ubuntu-latest
     # ℹ️ Nur zur Info: meckert HACS über Kleinkram (z. B. Themen/Topics),

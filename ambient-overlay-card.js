@@ -5,7 +5,7 @@
 
 // 🏷️ Versionsnummer: Wird sie erhöht und auf GitHub hochgeladen, legt
 // GitHub automatisch ein Release an (z. B. v1.0.9). Beta: "1.1.0-beta.1".
-const CARD_VERSION = "1.0.23-beta.5";
+const CARD_VERSION = "1.0.23-beta.6";
 
 /* ============================== CREDITS ============================== */
 // 🎩 Mister-M-Logo direkt in der Datei (die Karte ist nur eine einzige Datei,
@@ -1546,7 +1546,7 @@ function renderTrain(cfg, hass, hostEl) {
   // Zusätzliche, frei beschriftbare Waggons (z. B. für Gäste, ein
   // Haustier oder was auch immer nicht über eine person-Entity abgebildet ist).
   // Zwei Quellen möglich: entweder ein Sensor (z. B. input_text), dessen
-  // Inhalt komma-getrennte Namen enthält ("Marcel, Rudolf") - dann gibt es
+  // Inhalt komma-getrennte Namen enthält ("Anna, Ben") - dann gibt es
   // pro Name einen eigenen Waggon - oder ein fest eingetragener Text.
   // Der Sensor hat Vorrang, falls beides gesetzt ist.
   const customEntityRaw = cfg.custom_wagon_entity
@@ -6056,6 +6056,9 @@ const GROUP_TEXT = {
 // darunter die letzten Neuerungen, Neuestes oben, höchstens 15.
 // Neuerungen der laufenden Beta (nur sichtbar, wenn CARD_VERSION "-beta" enthält)
 const AOC_BETA_NEWS = [
+  "🧪 Automatischer Browser-Test: Bei jedem Hochladen prüft GitHub jetzt in einem echten Browser, ob die Karte ohne Fehler lädt und Regen, Schnee, Zug, Feiertage und Editor erscheinen. Erst dann gibt es ein Release",
+  "🐶 Wachhund (Dependabot) meldet einmal im Monat veraltete GitHub-Bausteine",
+  "🙈 Beispiel-Namen im Code neutral (Anna, Ben)",
   "🎄 Countdown-Waggon am Zug: Solange der Weihnachts-Schalter an ist, fährt ein kleines Schild mit, auf dem nur die Zahl der Tage bis Heiligabend steht, mit rot-blau blinkender Lichterkette rundherum (am 24.12. ein goldener Stern). Im Editor beim Zug abschaltbar",
   "🕯️ Adventskranz etwas größer: 85 Pixel breit",
   "🕯️ Adventskranz kleiner (so groß wie Eule, Mond und Sonne) und ohne runden Lichtschein hinter den Flammen",
