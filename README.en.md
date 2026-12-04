@@ -10,7 +10,7 @@ One click opens it right in your Home Assistant: [![Open in HACS](https://my.hom
 
 > ✅ **Official in HACS** (since 27 Nov 2026): just search HACS for **Ambient Overlay Card**, no custom repository needed any more. 🎉
 
-> ℹ️ The card's editor is in **German**. This page explains every part of it in English, with the German labels in brackets so you can find them.
+> ℹ️ The editor speaks **English** as soon as your Home Assistant is set to any language other than German (a German Home Assistant gets the German editor). This page uses the English labels.
 
 ![Preview – night with owl, moon, stars and steam train; day with birdhouse, sun, bees and Labrador](docs/screenshot.png)
 
@@ -76,6 +76,7 @@ One click opens it right in your Home Assistant: [![Open in HACS](https://my.hom
 | ⓘ **Sensor missing?** | If a chosen sensor is gone or "unavailable", the editor shows an orange ⓘ note right below it, saying what the card does now. In the list you get a red dot. |
 | 🌫️ **Soft, not hard** | When the weather changes by itself, the old effect fades out gently. |
 | 🧺 **All in one card** | All effects in one single card, each with its own **“🕒 When to show?”** – tap instead of YAML: only at night, period of the year, time of day, switch, person at home, weather … plus OR/AND groups. Green and grey dots show what is running right now and why something is waiting. |
+| 🇬🇧 **German or English** | The editor speaks English whenever Home Assistant is set to a language other than German – switches, ⓘ help texts, notices, “What's new” and credits. A German Home Assistant gets the German editor. |
 | 👁️ **Editor with live preview** | Effects as tiles to tap, collapsible sections, toggle switches and the same entity search as in Home Assistant. A preview at the top with a “▶ Let it fly past now” button – no need to wait minutes for the witch, train or dog. |
 | 🌗 **Light & dark** | The card detects the theme by itself, even if it is only set on a single dashboard view. |
 | 🔋 **Battery friendly** | Almost everything runs on CSS (GPU). When the tab is in the background, the animations pause. |
@@ -144,17 +145,17 @@ All other options (`event`, `count_preset`, `person_entities` …) stay the same
 
 <details><summary>The editor step by step: preview, effect, look, settings – <i>expand</i></summary>
 
-Add card → **Ambient Overlay Card** → in the editor. A new card starts with **one** effect. If you want several, tap **“🔀 In Liste umwandeln”** (convert to list) at the bottom – see “All in one card” right below.
+Add card → **Ambient Overlay Card** → in the editor. A new card starts with **one** effect. If you want several, tap **“🔀 Convert to list”** at the bottom – see “All in one card” right below.
 
-1. **▶ Preview (Live-Vorschau):** at the top you see the effect live. If a figure only comes by rarely (witch, train, dog, Santa …), send it off right away with **“▶ Jetzt vorbeifliegen lassen”**.
+1. **▶ Live preview:** at the top you see the effect live. If a figure only comes by rarely (witch, train, dog, Santa …), send it off right away with **“▶ Let it fly past now”**.
 2. **✨ Effect (Effekt):** tap a tile – the selection then closes by itself. Tapping the row opens it again. The pure weather effects are deliberately not listed one by one – the **🌦️ weather** automation does that.
 3. **🧩 What to show? (Was soll gezeigt werden?)** (birthday, night sky, seasons and holidays): every part has its own toggle. For the birthday you also enter the bunting text here and get a number field for the height of the text (in pixels). For the holidays, the Halloween parts follow below. If today is no holiday, the preview shows the next one.
 4. **🎨 Appearance (Aussehen):** amount (Wenig/Mittel/Viel = low/medium/high), opacity (Zart/Dezent/Kräftig = soft/subtle/strong). The colour always adjusts automatically to light/dark mode.
-5. **⚙️ Settings (Einstellungen)** – depending on the effect:
-   * **🌦️ Weather:** your `weather.*` entity (without it the section shows a red “Wetter fehlt!” = weather missing). Plus switches for frosty edges, rain intensity, wind, 🫧 splashes on the ground, 🌫️ morning dew, ☃️ snow layer and the rain heads-up.
+5. **⚙️ Settings** – depending on the effect:
+   * **🌦️ Weather:** your `weather.*` entity (without it the section shows a red “Weather missing!”). Plus switches for frosty edges, rain intensity, wind, 🫧 splashes on the ground, 🌫️ morning dew, ☃️ snow layer and the rain heads-up.
    * **🐕 Labrador:** optionally the weather entity for shaking in the rain.
    * **🚂 Steam train:** “Which train?” (take turns, steam only, high-speed only), Christmas, dinner and Halloween switches, people to tap, guest sensor or fixed guest text and the 🗑️ waste calendar. If several switches are on: Christmas beats dinner beats Halloween.
-   * **🍂 Seasons:** the season sensor (“Season” integration, reports `spring`/`summer`/`autumn`/`winter`). Without it the section shows a red “Sensor fehlt!” (sensor missing) and the effect stays empty.
+   * **🍂 Seasons:** the season sensor (“Season” integration, reports `spring`/`summer`/`autumn`/`winter`). Without it the section shows a red “Sensor missing!” and the effect stays empty.
    * **🎉 Holidays:** the Christmas switch (without it Santa never comes) and the Halloween switch (Halloween also outside Oct 29–31).
    * **🎃 Halloween switch** also exists for the steam train, Labrador, owl & birdhouse and the weather automation (for the moon). Without a switch the Halloween look only appears on 31 October. Found are `input_boolean.`, `binary_sensor.` and `switch.`.
 6. **🕒 When to show? (Wann anzeigen?)** When the effect is visible (empty = always) – building blocks see below.
@@ -173,15 +174,15 @@ Good to know:
 
 <details><summary><b>🧺 All in one card (list) with “When to show?”</b></summary>
 
-Instead of creating a separate card with visibility rules for every effect, you put **all effects into one single card**. On a single card, tap **“🔀 In Liste umwandeln”** (convert to list) at the bottom – your effect stays in with all its settings.
+Instead of creating a separate card with visibility rules for every effect, you put **all effects into one single card**. On a single card, tap **“🔀 Convert to list”** at the bottom – your effect stays in with all its settings.
 
-* **✨ My effects (Meine Effekte):** every row is one effect with a **green dot** (running right now) or a **grey dot** plus the reason (“wartet – Sonne ist noch oben” = waiting – the sun is still up). The switch turns it off without deleting it. Tapping it opens it: inside are the same sections as on a single card, plus ↑ ↓, copy and remove (with a safety question).
+* **✨ My effects:** every row is one effect with a **green dot** (running right now) or a **grey dot** plus the reason (“waiting – sun is still up”). The switch turns it off without deleting it. Tapping it opens it: inside are the same sections as on a single card, plus ↑ ↓, copy and remove (with a safety question).
 * **🕒 When to show? (Wann anzeigen?)** – per effect. Empty = always. Ready-made building blocks to tap: *only at night (Nur nachts), only during the day (Nur tagsüber), period of the year (Zeitraum im Jahr, e.g. 17 Oct – 2 Nov, every year), time from–to (Uhrzeit von–bis, also only on certain weekdays), switch is on (Schalter ist an), person is at home (Person ist zuhause), weather is … (Wetter ist …)* and *custom condition (Eigene Bedingung)* for any entity.
-* **Groups:** several conditions below each other must **all** be true. For “one of them is enough” there is the blue **ODER** (OR) group, the green **UND** (AND) group means “all of them”. Groups can be nested; tapping ODER/UND switches between them.
-* **🔒 Applies to all effects (Gilt für alle Effekte):** conditions for the whole card – e.g. “only when the TV is on”. If something here is not true, nothing is shown at all.
+* **Groups:** several conditions below each other must **all** be true. For “one of them is enough” there is the blue **OR** group, the green **AND** group means “all of them”. Groups can be nested; tapping OR/AND switches between them.
+* **🔒 Applies to all effects:** conditions for the whole card – e.g. “only when the TV is on”. If something here is not true, nothing is shown at all.
 * **Choosing a state:** for “custom condition” and “weather is …” you get Home Assistant’s own picker with all states of the device (several = one of them is enough). If HA does not load it, the states appear as buttons to tap.
-* **Preview:** shows everything that is running right now (“5 von 11 laufen gerade” = 5 of 11 running) – or only the effect you opened, even if it is waiting.
-* If an entity is missing (renamed, deleted), only that effect pauses and shows a red **“⚠️ … nicht gefunden”** (not found). Everything else keeps running.
+* **Preview:** shows everything that is running right now (“5 of 11 running right now”) – or only the effect you opened, even if it is waiting.
+* If an entity is missing (renamed, deleted), only that effect pauses and shows a red **“⚠️ … not found”**. Everything else keeps running.
 
 The conditions use the same format as Home Assistant’s visibility (`state`, `numeric_state`, `time`, `screen`, `user`, `and`, `or`) – so you can copy your old visibility rules 1:1. New is `period` for a period of the year.
 
@@ -243,7 +244,7 @@ From front to back: **engine** → the **four fixed wagons** → the **people** 
 
 **Always on top of that:** once the sun has set (`sun.sun` = `below_horizon`), the 🌙 moon is added – whatever the weather. The sun then disappears, even if the weather entity still says “sunny” (both sit in the same spot).
 
-**And when it freezes:** below 0 °C the 🥶 screen edges ice over – whatever the weather. The colder, the wider the ice (4 steps: down to -3 °C, -6 °C, -10 °C, below that full strength). The temperature comes from the weather entity or from your own `temperature_entity` (e.g. your weather station). To switch it off: `frost_edges: false`, or in the editor under ⚙️ Settings („Einstellungen“ → „Frost-Ränder“).
+**And when it freezes:** below 0 °C the 🥶 screen edges ice over – whatever the weather. The colder, the wider the ice (4 steps: down to -3 °C, -6 °C, -10 °C, below that full strength). The temperature comes from the weather entity or from your own `temperature_entity` (e.g. your weather station). To switch it off: `frost_edges: false`, or in the editor under ⚙️ Settings → “Frosty edges”.
 
 Amount and opacity apply to **all** weather effects together in the automation. Animals and decoration do not run via the automation – just add them as another effect to the list.
 

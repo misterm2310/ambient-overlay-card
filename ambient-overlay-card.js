@@ -5,7 +5,7 @@
 
 // 🏷️ Versionsnummer: Wird sie erhöht und auf GitHub hochgeladen, legt
 // GitHub automatisch ein Release an (z. B. v1.0.9). Beta: "1.1.0-beta.1".
-const CARD_VERSION = "1.0.23-beta.7";
+const CARD_VERSION = "1.0.23-beta.8";
 
 /* ============================== CREDITS ============================== */
 // 🎩 Mister-M-Logo direkt in der Datei (die Karte ist nur eine einzige Datei,
@@ -46,6 +46,63 @@ function creditsHtml() {
     <p>🔒 Datenschutz: Die Karte spricht nur mit deinem Home Assistant und schickt selbst nichts ins Internet.</p>
     <p class="aoc-small">Lizenz: MIT</p>
   </div>`;
+}
+
+/* ============================== SPRACHE ============================== */
+// 🇬🇧 Englisch: Die Karte ist auf Deutsch geschrieben. Steht Home Assistant
+// NICHT auf Deutsch (de, de-AT, de-CH …), übersetzt sie ihre Texte beim
+// Anzeigen ins Englische. Die Übersetzungen stehen in AOC_EN (weiter unten,
+// vor dem Editor). Neuer deutscher Text im Editor? Dort Englisch ergänzen -
+// der Browser-Test meldet vergessene Texte.
+let AOC_LANG = "de";
+function aocSetLang(hass) {
+  const l = String(hass?.locale?.language || hass?.language || "de").toLowerCase();
+  AOC_LANG = l.startsWith("de") ? "de" : "en";
+}
+let aocEnCache = null;
+function aocEnBuild() {
+  if (aocEnCache) return aocEnCache;
+  const exact = new Map();
+  const phrases = [];
+  for (const [de, en] of AOC_EN) {
+    exact.set(de, en);
+    // Kurze Wörter (Mo, Aus, Von …) nur, wenn sie ganz allein stehen
+    if (de.length >= 4 && !AOC_EN_EXACT_ONLY.has(de)) phrases.push([de, en]);
+  }
+  phrases.sort((a, b) => b[0].length - a[0].length);
+  const map = new Map(phrases);
+  const esc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const L = "A-Za-zÄÖÜäöüß0-9";
+  // Wortgrenze nur dort prüfen, wo der Satzteil mit einem Buchstaben beginnt/endet
+  const isL = (ch) => new RegExp(`[${L}]`).test(ch);
+  const one = (d) => `${isL(d[0]) ? `(?<![${L}])` : ""}${esc(d)}${isL(d[d.length - 1]) ? `(?![${L}])` : ""}`;
+  const re = phrases.length ? new RegExp(phrases.map(([d]) => one(d)).join("|"), "g") : null;
+  aocEnCache = { exact, map, re };
+  return aocEnCache;
+}
+// Einen Text übersetzen (bei Deutsch kommt er unverändert zurück)
+function T(text) {
+  if (AOC_LANG === "de" || text == null) return text;
+  const s = String(text);
+  const core = s.trim();
+  if (!core) return s;
+  const { exact, map, re } = aocEnBuild();
+  const hit = exact.get(core);
+  if (hit !== undefined) return s.replace(core, hit);
+  let out = core;
+  if (re) out = out.replace(re, (m) => map.get(m) ?? m);
+  for (const [r, en] of AOC_EN_RULES) out = out.replace(r, en);
+  return s.replace(core, out);
+}
+// Fertiges HTML übersetzen: nur sichtbarer Text und title/placeholder/aria-label,
+// <style> und <script> bleiben unberührt
+function TH(html) {
+  if (AOC_LANG === "de" || !html) return html;
+  return String(html).replace(/(<style[\s\S]*?<\/style>)|(<[^>]+>)|([^<]+)/g, (m, style, tag, text) => {
+    if (style) return style;
+    if (tag) return tag.replace(/\b(title|placeholder|data-placeholder|aria-label|alt)="([^"]*)"/g, (_, a, v) => `${a}="${T(v)}"`);
+    return T(text);
+  });
 }
 
 /* ============================== HELFER ============================== */
@@ -5216,8 +5273,8 @@ const AOC_UPD = {
   text() {
     if (!this.server) return "";
     return aocVerCmp(this.server, CARD_VERSION) > 0
-      ? `🔄 <b>Neue Version ${this.server} ist da (hier läuft noch ${CARD_VERSION}).</b>`
-      : `🔄 <b>Auf dem Server liegt Version ${this.server} (hier läuft noch ${CARD_VERSION}).</b>`;
+      ? TH(`🔄 <b>Neue Version ${this.server} ist da (hier läuft noch ${CARD_VERSION}).</b>`)
+      : TH(`🔄 <b>Auf dem Server liegt Version ${this.server} (hier läuft noch ${CARD_VERSION}).</b>`);
   },
 
   _skipped() {
@@ -5234,7 +5291,7 @@ const AOC_UPD = {
       this._bar = document.createElement("div");
       this._bar.style.cssText = "position:fixed; left:50%; bottom:16px; transform:translateX(-50%); z-index:2147483647; max-width:calc(100vw - 32px);";
       const sh = this._bar.attachShadow({ mode: "open" });
-      sh.innerHTML = `<style>
+      sh.innerHTML = TH(`<style>
           .bar { display:flex; align-items:center; gap:8px; padding:8px 10px; border-radius:12px; font:14px/1.35 var(--paper-font-body1_-_font-family, Roboto, sans-serif);
             background:var(--card-background-color, #fff); color:var(--primary-text-color, #222);
             border:2px solid var(--primary-color, #03a9f4); box-shadow:0 2px 8px rgba(0,0,0,.25); }
@@ -5244,7 +5301,7 @@ const AOC_UPD = {
           .x { background:none; color:inherit; border-color:transparent; padding:6px 8px; }
           button:focus-visible { outline:3px solid var(--accent-color, #ff9800); outline-offset:2px; }
         </style>
-        <div class="bar"><span class="t"></span><button class="go" type="button">Neu laden</button><button class="x" type="button" title="Für diese Version nicht mehr zeigen">✕</button></div>`;
+        <div class="bar"><span class="t"></span><button class="go" type="button">Neu laden</button><button class="x" type="button" title="Für diese Version nicht mehr zeigen">✕</button></div>`);
       sh.querySelector(".go").addEventListener("click", () => this.reload());
       sh.querySelector(".x").addEventListener("click", () => {
         try { localStorage.setItem("aoc_upd_skip", this.server); } catch (_) { /* egal */ }
@@ -5576,6 +5633,7 @@ class AmbientOverlayCard extends HTMLElement {
   }
 
   set hass(hass) {
+    aocSetLang(hass);
     if (this._usesConditions()) {
       const first = !this._hasRenderedOnce;
       const prev = this._hass;
@@ -6061,6 +6119,7 @@ const GROUP_TEXT = {
 // darunter die letzten Neuerungen, Neuestes oben, höchstens 15.
 // Neuerungen der laufenden Beta (nur sichtbar, wenn CARD_VERSION "-beta" enthält)
 const AOC_BETA_NEWS = [
+  "🇬🇧 Englisch: Steht Home Assistant nicht auf Deutsch, spricht der Editor jetzt Englisch: alle Schalter, ⓘ-Hilfen, Hinweise, Was ist neu und Credits. Mit deutschem Home Assistant bleibt alles wie gewohnt",
   "☃️ Schneedecke abschaltbar: Die Schneeschicht, die beim Schneien unten liegen bleibt, lässt sich jetzt im Editor bei den Wetter-Einstellungen ausschalten (oder per snow_accumulation: false). Wunsch aus der GitHub-Diskussion #2, danke!",
   "🧪 Automatischer Browser-Test: Bei jedem Hochladen prüft GitHub jetzt in einem echten Browser, ob die Karte ohne Fehler lädt und Regen, Schnee, Zug, Feiertage und Editor erscheinen. Erst dann gibt es ein Release",
   "🐶 Wachhund (Dependabot) meldet einmal im Monat veraltete GitHub-Bausteine",
@@ -6314,6 +6373,473 @@ const EDITOR_CSS = `
   .menu .it.or .ci { color: #2196f3; } .menu .it.and .ci { color: #43a047; }
 `;
 
+/* ============================== ENGLISCH ============================== */
+// 🇬🇧 Übersetzungen [Deutsch, Englisch] - genutzt von T() und TH() (oben bei
+// SPRACHE). Ganze Sätze und Satzteile; längere Treffer gehen vor kürzeren.
+const AOC_EN = [
+  // kurze Wörter: nur wenn sie ganz allein stehen (siehe aocEnBuild)
+  ["An", "On"],
+  ["an", "on"],
+  ["aus", "off"],
+  ["ist", "is"],
+  ["ist an", "is on"],
+  ["ist aus", "is off"],
+  ["Von", "From"],
+  ["Bis", "To"],
+  ["bis", "to"],
+  ["über", "above"],
+  ["unter", "below"],
+  ["UND", "AND"],
+  ["ODER", "OR"],
+  ["alle", "all"],
+  ["Mo", "Mon"],
+  ["Di", "Tue"],
+  ["Mi", "Wed"],
+  ["Do", "Thu"],
+  ["Fr", "Fri"],
+  ["Sa", "Sat"],
+  ["So", "Sun"],
+  ["Gemacht von", "Made by"],
+  ["– mit Hilfe von Claude 🤖", "– with help from Claude 🤖"],
+  ["Ich versuche, Updates und Fehler-Korrekturen zeitnah zu erledigen.", "I try to deliver updates and bug fixes promptly."],
+  ["Offiziell in HACS", "Official in HACS"],
+  ["– seit 27.11.2026 im HACS-Verzeichnis (", "– in the HACS directory since 27 Nov 2026 ("],
+  ["Antrag", "request"],
+  ["📅 Neue offizielle Versionen kommen immer sonntags. An den anderen Tagen gibt es nur Test-Versionen (Beta) – die siehst du in HACS (ab Home Assistant 2026.11: Marketplace) unter „Beta-Versionen anzeigen“.", "📅 New official versions always come out on Sundays. On the other days there are only test versions (beta) – you can see them in HACS (from Home Assistant 2026.11: Marketplace) under “Show beta versions”."],
+  ["⭐ Gefällt dir die Karte? Gib uns einen Stern", "⭐ Like the card? Give us a star"],
+  ["Oben rechts auf GitHub auf „☆ Star“ tippen (GitHub-Konto nötig). So sehe ich, wie viele die Karte mögen. Beim Antippen öffnet sich nur GitHub im Browser; die Karte selbst schickt nichts ins Internet.", "Tap “☆ Star” at the top right on GitHub (GitHub account needed). That way I can see how many people like the card. Tapping only opens GitHub in your browser; the card itself sends nothing to the internet."],
+  ["💡 Idee oder Wunsch", "💡 Idea or wish"],
+  ["🐞 Fehler melden", "🐞 Report a bug"],
+  ["Spenden mit PayPal", "Donate with PayPal"],
+  ["Die Karte ist und bleibt kostenlos. Wenn sie dir gefällt, freue ich mich über eine kleine Spende – ganz freiwillig. Beim Antippen öffnet sich PayPal im Browser; vorher geht nichts ins Internet.", "The card is and will stay free. If you like it, I'm happy about a small donation – completely voluntary. Tapping opens PayPal in your browser; nothing is sent to the internet before that."],
+  ["🔒 Datenschutz: Die Karte spricht nur mit deinem Home Assistant und schickt selbst nichts ins Internet.", "🔒 Privacy: the card only talks to your Home Assistant and sends nothing to the internet by itself."],
+  ["Lizenz: MIT", "License: MIT"],
+  ["Frühling", "Spring"],
+  ["Blüten in Rosa, Weiß und Flieder", "Blossoms in pink, white and lilac"],
+  ["Sommer", "Summer"],
+  ["Bienen summen kreuz und quer", "Bees buzzing all over the place"],
+  ["Herbst", "Autumn"],
+  ["Laub weht ab und zu durchs Bild", "Leaves blow across the screen now and then"],
+  ["Winzige Eiszapfen oben, Glitzer", "Tiny icicles at the top, glitter"],
+  ["29. – 31. Oktober oder Halloween-Schalter", "29 – 31 October or Halloween switch"],
+  ["Martini", "St. Martin's Day"],
+  ["10. – 11. November, Laternenumzug", "10 – 11 November, lantern parade"],
+  ["Adventskranz", "Advent wreath"],
+  ["Nur an den 4 Advent-Sonntagen, 1 – 4 Kerzen brennen", "Only on the 4 Sundays of Advent, 1 – 4 candles burning"],
+  ["Nikolaus", "St. Nicholas"],
+  ["5. – 6. Dezember, gefüllte Stiefel", "5 – 6 December, filled boots"],
+  ["Weihnachtsmann", "Santa Claus"],
+  ["Nur wenn der Weihnachts-Schalter an ist", "Only when the Christmas switch is on"],
+  ["Silvester", "New Year's Eve"],
+  ["31. Dezember – 1. Januar, Feuerwerk", "31 December – 1 January, fireworks"],
+  ["Valentinstag", "Valentine's Day"],
+  ["13. – 14. Februar, Herzen", "13 – 14 February, hearts"],
+  ["Ostern", "Easter"],
+  ["Palmsonntag – Ostermontag, Hase und Eier", "Palm Sunday – Easter Monday, bunny and eggs"],
+  ["Januar", "January"],
+  ["Februar", "February"],
+  ["März", "March"],
+  ["Mai", "May"],
+  ["Juni", "June"],
+  ["Juli", "July"],
+  ["Oktober", "October"],
+  ["Dezember", "December"],
+  ["über dem Horizont", "above the horizon"],
+  ["unter dem Horizont", "below the horizon"],
+  ["nicht verfügbar", "unavailable"],
+  ["unbekannt", "unknown"],
+  ["spielt", "playing"],
+  ["pausiert", "paused"],
+  ["untätig", "idle"],
+  ["puffert", "buffering"],
+  ["öffnet", "opening"],
+  ["schließt", "closing"],
+  ["heizen", "heat"],
+  ["kühlen", "cool"],
+  ["blockiert", "jammed"],
+  ["reinigt", "cleaning"],
+  ["angedockt", "docked"],
+  ["kehrt zurück", "returning"],
+  ["Fehler", "Error"],
+  ["offen", "open"],
+  ["geschlossen", "closed"],
+  ["verriegelt", "locked"],
+  ["entriegelt", "unlocked"],
+  ["sonnig", "sunny"],
+  ["klare Nacht", "clear night"],
+  ["bewölkt", "cloudy"],
+  ["teilweise bewölkt", "partly cloudy"],
+  ["Regen", "Rain"],
+  ["Starkregen", "Heavy rain"],
+  ["Schnee", "Snow"],
+  ["Schneeregen", "Sleet"],
+  ["Hagel", "Hail"],
+  ["Gewitter", "Thunderstorm"],
+  ["Gewitter mit Regen", "Thunderstorm with rain"],
+  ["Nebel", "Fog"],
+  ["windig", "windy"],
+  ["windig und bewölkt", "windy and cloudy"],
+  ["außergewöhnlich", "exceptional"],
+  ["keine der ODER-Möglichkeiten trifft zu", "none of the OR options applies"],
+  ["keine Entität gewählt", "no entity selected"],
+  ["nicht gefunden", "not found"],
+  ["ist keine Zahl", "is not a number"],
+  ["(soll über", "(should be above"],
+  ["(soll unter", "(should be below"],
+  ["Sonne ist noch oben", "sun is still up"],
+  ["Sonne ist schon unter", "sun has already set"],
+  ["erst ab", "only from"],
+  ["nur bis", "only until"],
+  ["Zeitraum unvollständig", "period incomplete"],
+  ["falsche Bildschirmgröße", "wrong screen size"],
+  ["Bildschirm-Bedingung fehlerhaft", "screen condition faulty"],
+  ["anderer Benutzer", "different user"],
+  ["unbekannte Bedingung", "unknown condition"],
+  ["UND-Regel", "AND rule"],
+  ["ODER-Regel", "OR rule"],
+  ["Uhrzeit", "Time"],
+  ["Bildschirm", "Screen"],
+  ["Benutzer", "User"],
+  ["Bedingung", "Condition"],
+  ["Bedingungen", "Conditions"],
+  ["nur nachts", "only at night"],
+  ["nur tagsüber", "only during the day"],
+  ["Sonne", "Sun"],
+  ["Neu laden", "Reload"],
+  ["Für diese Version nicht mehr zeigen", "Don't show again for this version"],
+  ["Neue Version", "New version"],
+  ["ist da (hier läuft noch", "is available (this device still runs"],
+  ["Auf dem Server liegt Version", "The server has version"],
+  ["(hier läuft noch", "(this device still runs"],
+  ["Wetter", "Weather"],
+  ["Wetter-Automatik", "Weather automation"],
+  ["Nacht", "Night"],
+  ["Nachthimmel", "Night sky"],
+  ["Geburtstag", "Birthday"],
+  ["Jahreszeit", "Season"],
+  ["Jahreszeiten", "Seasons"],
+  ["Feiertage", "Holidays"],
+  ["Zug", "Train"],
+  ["Dampflok & Schnellzug", "Steam train & high-speed train"],
+  ["Hund", "Dog"],
+  ["Eule", "Owl"],
+  ["Eule & Vogelhaus", "Owl & birdhouse"],
+  ["Spinne", "Spider"],
+  ["Aus", "Off"],
+  ["⭘ Aus", "⭘ Off"],
+  ["Luftballons", "Balloons"],
+  ["Steigen von unten auf", "Rise from below"],
+  ["Konfetti", "Confetti"],
+  ["Rieselt von oben", "Trickles down from above"],
+  ["Wimpelkette", "Bunting"],
+  ["Oben, mit deinem Text", "At the top, with your text"],
+  ["Lichterkette", "Fairy lights"],
+  ["Blinkt am oberen Rand", "Twinkles along the top edge"],
+  ["Sternschnuppen", "Shooting stars"],
+  ["Huschen schräg übers Bild", "Dart diagonally across the screen"],
+  ["Wunschstern", "Wishing star"],
+  ["Funkelt und springt weiter", "Twinkles and hops along"],
+  ["Komet", "Comet"],
+  ["Selten, mit langem Schweif", "Rare, with a long tail"],
+  ["Kürbisse", "Pumpkins"],
+  ["Flackern unten in den Ecken", "Flicker in the bottom corners"],
+  ["Gespenst", "Ghost"],
+  ["Schwebt vorbei und ruft „Buh!“", "Floats by and shouts “Boo!”"],
+  ["Hexe auf dem Besen", "Witch on a broomstick"],
+  ["Verliert ab und zu den Hut", "Loses her hat now and then"],
+  ["Spinnweben", "Cobwebs"],
+  ["Oben in beiden Ecken", "In both top corners"],
+  ["Fledermäuse", "Bats"],
+  ["Flattern durchs Bild", "Flutter across the screen"],
+  ["Zug jetzt losfahren lassen", "Send the train now"],
+  ["Hund jetzt loslaufen lassen", "Send the dog now"],
+  ["Jetzt vorbeiziehen lassen", "Let it pass now"],
+  ["Jetzt vorbeifliegen lassen", "Let it fly past now"],
+  ["Am 31. Oktober tragen vier Waggons automatisch Kürbisse, Hexenkessel, Sarg und Süßigkeiten. Ist dieser Schalter 'an', auch an anderen Tagen. Weihnachten und Abendessen haben Vorrang.", "On 31 October four wagons automatically carry pumpkins, a witch's cauldron, a coffin and sweets. If this switch is 'on', on other days too. Christmas and dinner take priority."],
+  ["Am 31. Oktober trägt der Hund automatisch Teufelshörnchen und ein Halstuch. Ist dieser Schalter 'an', auch an anderen Tagen.", "On 31 October the dog automatically wears devil horns and a neckerchief. If this switch is 'on', on other days too."],
+  ["Am 31. Oktober trägt die Eule nachts automatisch einen Hexenhut. Tagsüber steht ein Kürbis vor dem Vogelhäuschen, unterm Dach hängt eine Spinnwebe und der Vogel fliegt mit Hexenhut vorbei. Ist dieser Schalter 'an', auch an anderen Tagen.", "On 31 October the owl automatically wears a witch's hat at night. During the day a pumpkin sits in front of the birdhouse, a cobweb hangs under the roof and the bird flies by wearing a witch's hat. If this switch is 'on', on other days too."],
+  ["Ist dieser Schalter 'an', läuft Halloween auch außerhalb vom 29. – 31. Oktober.", "If this switch is 'on', Halloween also runs outside 29 – 31 October."],
+  ["Am 31. Oktober leuchtet der Mond automatisch orange - in seiner echten Mondphase. Ist dieser Schalter 'an', auch an anderen Tagen.", "On 31 October the moon automatically glows orange - in its real moon phase. If this switch is 'on', on other days too."],
+  ["Nur nachts", "Only at night"],
+  ["wenn die Sonne untergegangen ist", "when the sun has set"],
+  ["Nur tagsüber", "Only during the day"],
+  ["wenn die Sonne oben ist", "when the sun is up"],
+  ["Zeitraum im Jahr", "Period of the year"],
+  ["z. B. 17.10. – 2.11., jedes Jahr", "e.g. 17.10. – 2.11., every year"],
+  ["Uhrzeit von – bis", "Time from – to"],
+  ["z. B. 12:00 – 20:00, auch nur an bestimmten Tagen", "e.g. 12:00 – 20:00, also on certain days only"],
+  ["Schalter ist an", "Switch is on"],
+  ["ein Schalter / Helfer aus Home Assistant", "a switch / helper from Home Assistant"],
+  ["Person ist zuhause", "Person is home"],
+  ["oder unterwegs", "or away"],
+  ["Wetter ist …", "Weather is …"],
+  ["z. B. sonnig oder Regen", "e.g. sunny or rain"],
+  ["Eigene Bedingung", "Custom condition"],
+  ["beliebige Entität: ist / ist nicht", "any entity: is / is not"],
+  ["mindestens eins davon muss stimmen", "at least one of them must match"],
+  ["alles davon muss stimmen", "all of them must match"],
+  ["ODER-Gruppe", "OR group"],
+  ["UND-Gruppe", "AND group"],
+  ["🇬🇧 Englisch: Steht Home Assistant nicht auf Deutsch, spricht der Editor jetzt Englisch: alle Schalter, ⓘ-Hilfen, Hinweise, Was ist neu und Credits. Mit deutschem Home Assistant bleibt alles wie gewohnt", "🇬🇧 English: if Home Assistant is not set to German, the editor now speaks English: all switches, ⓘ help texts, notices, What's new and credits. With a German Home Assistant everything stays as usual"],
+  ["☃️ Schneedecke abschaltbar: Die Schneeschicht, die beim Schneien unten liegen bleibt, lässt sich jetzt im Editor bei den Wetter-Einstellungen ausschalten (oder per snow_accumulation: false). Wunsch aus der GitHub-Diskussion #2, danke!", "☃️ Snow layer can be switched off: the layer of snow that builds up at the bottom while it snows can now be turned off in the editor in the weather settings (or with snow_accumulation: false). Wish from GitHub discussion #2, thank you!"],
+  ["🧪 Automatischer Browser-Test: Bei jedem Hochladen prüft GitHub jetzt in einem echten Browser, ob die Karte ohne Fehler lädt und Regen, Schnee, Zug, Feiertage und Editor erscheinen. Erst dann gibt es ein Release", "🧪 Automatic browser test: on every upload GitHub now checks in a real browser that the card loads without errors and that rain, snow, train, holidays and the editor appear. Only then is there a release"],
+  ["🐶 Wachhund (Dependabot) meldet einmal im Monat veraltete GitHub-Bausteine", "🐶 Watchdog (Dependabot) reports outdated GitHub building blocks once a month"],
+  ["🙈 Beispiel-Namen im Code neutral (Anna, Ben)", "🙈 Neutral example names in the code (Anna, Ben)"],
+  ["🎄 Countdown-Waggon am Zug: Solange der Weihnachts-Schalter an ist, fährt ein kleines Schild mit, auf dem nur die Zahl der Tage bis Heiligabend steht, mit rot-blau blinkender Lichterkette rundherum (am 24.12. ein goldener Stern). Im Editor beim Zug abschaltbar", "🎄 Countdown wagon on the train: while the Christmas switch is on, a small sign rides along showing just the number of days until Christmas Eve, with red and blue blinking fairy lights around it (a golden star on 24.12.). Can be switched off in the editor under the train"],
+  ["🕯️ Adventskranz etwas größer: 85 Pixel breit", "🕯️ Advent wreath a bit bigger: 85 pixels wide"],
+  ["🕯️ Adventskranz kleiner (so groß wie Eule, Mond und Sonne) und ohne runden Lichtschein hinter den Flammen", "🕯️ Advent wreath smaller (as big as the owl, moon and sun) and without the round glow behind the flames"],
+  ["🎄 Adventskranz neu gezeichnet: glänzende rote Kerzen mit großem, weichem Lichtschein, dichtes Tannengrün, Zapfen, goldene und rote Kugeln, Zimtstangen und große Schleife. Die Kerzen brennen von Advent zu Advent sichtbar runter. Der Kranz steht ganz rechts in der Ecke", "🎄 Advent wreath redrawn: shiny red candles with a big, soft glow, dense fir branches, cones, golden and red baubles, cinnamon sticks and a big bow. The candles visibly burn down from Advent to Advent. The wreath sits in the far right corner"],
+  ["🕯️ Neu bei 🎉 Feiertage: Adventskranz unten rechts. Nur am 1., 2., 3. und 4. Advent-Sonntag, mit 1, 2, 3 oder 4 brennenden Kerzen, ganz ohne Sensor. Im Editor einzeln abschaltbar", "🕯️ New in 🎉 Holidays: Advent wreath at the bottom right. Only on the 1st, 2nd, 3rd and 4th Sunday of Advent, with 1, 2, 3 or 4 burning candles, no sensor needed. Can be switched off individually in the editor"],
+  ["🌕 Supermond wird etwas größer, 🔴 bei einer Mondfinsternis färbt sich der Mond rötlich (total: kupferrot), alles aus dem Datum berechnet", "🌕 Supermoon gets a bit bigger, 🔴 during a lunar eclipse the moon turns reddish (total: copper red), all calculated from the date"],
+  ["⭐ Stern-Knopf bei den Credits: öffnet nur die GitHub-Seite der Karte, nichts wird gezählt", "⭐ Star button in the credits: only opens the card's GitHub page, nothing is counted"],
+  ["🎉 Jetzt offiziell in HACS (ab Home Assistant 2026.11: Marketplace), einfach über die Suche finden", "🎉 Now official in HACS (from Home Assistant 2026.11: Marketplace), just find it via search"],
+  ["🔒 Sicherheit: Namen aus Home Assistant (z. B. vom Müll-Kalender) werden im Editor sicher angezeigt. 🎨 Die Farbwahl ist weg, Farben passen sich jetzt immer automatisch an Hell/Dunkel an (alte color-Angaben werden ignoriert)", "🔒 Security: names from Home Assistant (e.g. from the waste calendar) are shown safely in the editor. 🎨 The colour picker is gone, colours now always adapt automatically to light/dark (old color settings are ignored)"],
+  ["⚡ Weniger Last bei gleicher Optik, gut für schwache Geräte wie den Fire TV", "⚡ Less load with the same look, good for weak devices like the Fire TV"],
+  ["🚦 Bahnübergang mit Ampel, Andreaskreuz, Schranken und Laternen; 📢 Dampflok ruft „TUUT“", "🚦 Level crossing with traffic light, crossbuck, barriers and lanterns; 📢 steam train calls “TOOT”"],
+  ["🚂 Neuer Zug: blaue Dampflok und silberner Schnellzug mit eigenem Schriftzug, durchgehendes Gleis", "🚂 New train: blue steam locomotive and silver high-speed train with your own lettering, continuous track"],
+  ["🗑️ Echte Tret-Mülleimer, je Müllart ein eigener Waggon", "🗑️ Real pedal bins, one wagon per type of waste"],
+  ["❄️ Neuer Frost-Rand wie eine vereiste Scheibe, 🌫️ Morgentau als beschlagenes Fenster, 🪟 feste Reihenfolge der Ebenen", "❄️ New frosty edge like an iced-up window, 🌫️ morning dew as a misted-up window, 🪟 fixed order of the layers"],
+  ["🌫️ Morgentau wieder entfernt (sah nicht schön aus)", "🌫️ Morning dew removed again (didn't look nice)"],
+  ["🫧 Spritzer am Boden, 🔦 Zug nachts mit Licht, 🗑️ Müll-Waggon am Tag vor der Abholung", "🫧 Splashes on the ground, 🔦 train with lights at night, 🗑️ waste wagon on the day before collection"],
+  ["🎄 Eule & Vogelhäuschen im Weihnachts-Look", "🎄 Owl & birdhouse in Christmas look"],
+  ["🎅 Neuer Weihnachtsmann-Schlitten mit 4 Rentieren und Rudi mit roter Nase, so groß wie die Hexe", "🎅 New Santa sleigh with 4 reindeer and Rudolph with his red nose, as big as the witch"],
+  ["🌧️ Echte Regenstärke, 🌬️ Wind, ☔ Regen-Sensor, 💧 Regen-Vorbote, ⚡ Blitzortung", "🌧️ Real rain intensity, 🌬️ wind, ☔ rain sensor, 💧 rain heads-up, ⚡ Blitzortung"],
+  ["🔄 „Neue Version da“-Hinweis mit Knopf „Neu laden“", "🔄 “New version available” notice with a “Reload” button"],
+  ["🍂 Jahreszeiten und 🎉 Feiertage (mit Sensor)", "🍂 Seasons and 🎉 holidays (with sensor)"],
+  ["🔢 Höhe des Geburtstags-Schriftzugs per Zahl eingeben", "🔢 Enter the height of the birthday lettering as a number"],
+  ["🎂 Höhe des Geburtstags-Schriftzugs einstellbar", "🎂 Height of the birthday lettering adjustable"],
+  ["❄️ Frost-Ränder in der Wetter-Automatik, ⓘ zum Antippen im Editor", "❄️ Frosty edges in the weather automation, ⓘ to tap in the editor"],
+  ["README aufgeräumt, Credits wie bei der Einkaufsliste", "README tidied up, credits like the shopping list card"],
+  ["🧺 Alles in einer Karte", "🧺 Everything in one card"],
+  ["✨ Neuer Editor", "✨ New editor"],
+  ["Die letzten Neuerungen bis Version", "The latest changes up to version"],
+  ["Solange bleibt der Wetter-Effekt leer (nur Mond und Frost laufen weiter).", "Until then the weather effect stays empty (only moon and frost keep running)."],
+  ["Solange nimmt die Karte die Temperatur aus dem Wetter-Sensor.", "Until then the card takes the temperature from the weather sensor."],
+  ["Solange bleibt der Effekt leer.", "Until then the effect stays empty."],
+  ["Kein Problem: Solange entscheidet der Wetter-Sensor, ob es regnet.", "No problem: until then the weather sensor decides whether it's raining."],
+  ["Kein Problem: Solange entscheidet der Wetter-Sensor, ob es blitzt.", "No problem: until then the weather sensor decides whether there is lightning."],
+  ["Solange zählt er als „aus“.", "Until then it counts as “off”."],
+  ["Solange zählt er als „aus“ (das Datum gilt trotzdem).", "Until then it counts as “off” (the date still applies)."],
+  ["Solange gilt der Gäste-Text darunter.", "Until then the guest text below applies."],
+  ["Solange fährt kein Müll-Waggon mit.", "Until then no waste wagon rides along."],
+  ["Erklärung", "Explanation"],
+  ["gibt es in Home Assistant nicht (mehr).", "does not exist in Home Assistant (anymore)."],
+  ["ist gerade nicht verfügbar.", "is unavailable right now."],
+  ["Diesen Effekt gibt es nicht mehr allein. Er steckt jetzt in", "This effect no longer exists on its own. It is now part of"],
+  ["- einfach unten antippen.", "- just tap it below."],
+  ["Effekt ändern", "Change effect"],
+  ["Effekt", "Effect"],
+  ["Alles ausgeschaltet - dann bleibt der Bildschirm leer.", "Everything switched off - the screen stays empty then."],
+  ["🎃 Was gehört zu Halloween?", "🎃 What belongs to Halloween?"],
+  ["Wähle, welche Teile an Halloween zu sehen sind.", "Choose which parts are shown at Halloween."],
+  ["Text auf der Wimpelkette", "Text on the bunting"],
+  ["Zum Beispiel „Happy Birthday, Max!“ für eine persönliche Note.", "For example “Happy Birthday, Max!” for a personal touch."],
+  ["Höhe des Schriftzugs", "Height of the lettering"],
+  ["Wie weit der Text vom oberen Rand entfernt steht. 26 Pixel = direkt unter der Wimpelkette (Standard). Größer = weiter nach unten, z. B. wenn oben etwas verdeckt wird. Die Wimpelkette bleibt oben.", "How far the text is from the top edge. 26 pixels = right below the bunting (default). Bigger = further down, e.g. if something at the top covers it. The bunting stays at the top."],
+  ["jetzt", "now"],
+  ["heute", "today"],
+  ["Was soll gezeigt werden?", "What should be shown?"],
+  ["Wenig", "Few"],
+  ["Mittel", "Medium"],
+  ["Viel", "Many"],
+  ["Zart", "Subtle"],
+  ["Dezent", "Moderate"],
+  ["Kräftig", "Strong"],
+  ["Ein Wert für ALLE automatisch erkannten Wetter-Effekte gemeinsam.", "One value for ALL automatically detected weather effects together."],
+  ["Wie viele Teile gleichzeitig zu sehen sind.", "How many pieces are visible at the same time."],
+  ["Anzahl / Häufigkeit", "Amount / frequency"],
+  ["Deckkraft", "Opacity"],
+  ["Zart = 30 %, Dezent = 60 %, Kräftig = 100 % (dann wird jeder Effekt spürbar kräftiger).", "Subtle = 30 %, Moderate = 60 %, Strong = 100 % (every effect gets noticeably stronger then)."],
+  ["Aussehen", "Appearance"],
+  ["🌦️ Wetter-Sensor", "🌦️ Weather sensor"],
+  ["Diese Wetter-Entity bestimmt, welcher Effekt gerade läuft (regnet, schneit, …).", "This weather entity decides which effect is currently running (raining, snowing, …)."],
+  ["Wetter suchen, z. B. weather.home", "Search weather, e.g. weather.home"],
+  ["Wetter fehlt!", "Weather missing!"],
+  ["Wetter nicht verfügbar!", "Weather unavailable!"],
+  ["Frost-Ränder", "Frosty edges"],
+  ["Unter 0 °C vereisen die Ränder vom Bildschirm - je kälter, desto stärker (ab -10 °C volle Stärke). Läuft bei jedem Wetter mit.", "Below 0 °C the edges of the screen ice over - the colder, the stronger (full strength from -10 °C). Runs along with any weather."],
+  ["🌡️ Temperatur-Sensor (optional)", "🌡️ Temperature sensor (optional)"],
+  ["Zum Beispiel die Außentemperatur deiner Wetterstation. Leer = die Temperatur aus dem Wetter-Sensor.", "For example the outdoor temperature of your weather station. Empty = the temperature from the weather sensor."],
+  ["Sensor suchen, z. B. Außentemperatur", "Search sensor, e.g. outdoor temperature"],
+  ["Echte Regenstärke", "Real rain intensity"],
+  ["Nieselregen = wenige kurze, zarte Fäden. Starkregen = viele lange, schnelle Striche. Woher die Karte das weiß: eigener Regen-Sensor (mm/h), sonst die Regenmenge vom Wetter-Sensor bzw. seiner Vorhersage, sonst „Starkregen“ (pouring) vom Wetterdienst.", "Drizzle = a few short, delicate threads. Heavy rain = many long, fast streaks. Where the card gets this from: your own rain sensor (mm/h), otherwise the rain amount from the weather sensor or its forecast, otherwise “heavy rain” (pouring) from the weather service."],
+  ["Niesel", "Drizzle"],
+  ["Echter Wind", "Real wind"],
+  ["Regen, Schnee und Hagel fallen schräg - je stärker der Wind laut Wetter-Sensor, desto schräger (ab ca. 10 km/h). Die Windrichtung bestimmt, ob nach links oder rechts. Das Laub gehört zu den 🍂 Jahreszeiten und kennt den Wind nicht.", "Rain, snow and hail fall at an angle - the stronger the wind according to the weather sensor, the steeper (from about 10 km/h). The wind direction decides whether to the left or right. The leaves belong to 🍂 Seasons and don't know about the wind."],
+  ["Spritzer am Boden", "Splashes on the ground"],
+  ["Ganz unten, wo die Tropfen auf den Boden kommen, spritzen kleine Ringe auf. Niesel = wenige, Starkregen = mehr und schnellere.", "At the very bottom, where the drops hit the ground, little rings splash up. Drizzle = few, heavy rain = more and faster."],
+  ["Morgentau", "Morning dew"],
+  ["Früh morgens (die Sonne ist gerade aufgegangen und noch tief) und bei mindestens 85 % Luftfeuchtigkeit beschlägt unten ein Streifen wie eine Fensterscheibe (oben fein, unten dicke Tropfen). Bei Frost gibt's stattdessen Eis, bei Regen ist eh alles nass.", "Early in the morning (the sun has just risen and is still low) and with at least 85 % humidity, a strip at the bottom mists up like a window pane (fine at the top, big drops at the bottom). With frost you get ice instead, with rain everything is wet anyway."],
+  ["🌫️ Tau", "🌫️ Dew"],
+  ["Schneedecke", "Snow layer"],
+  ["Schneit es eine Weile, bleibt unten langsam eine kleine Schneeschicht liegen. Aus = es schneit, aber unten bleibt nichts liegen.", "If it snows for a while, a thin layer of snow slowly builds up at the bottom. Off = it snows, but nothing piles up at the bottom."],
+  ["☔ Eigener Regen-Sensor (optional)", "☔ Own rain sensor (optional)"],
+  ["Zum Beispiel der Regenmelder im Garten (an/aus) oder die Regenrate deiner Wetterstation in mm/h. Er hat Vorrang vor dem Wetterdienst: nass = Regen, trocken = kein Regen. Leer, fehlt er oder ist er nicht verfügbar, entscheidet einfach der Wetter-Sensor - du musst also nichts einrichten.", "For example the rain detector in the garden (on/off) or the rain rate of your weather station in mm/h. It takes priority over the weather service: wet = rain, dry = no rain. If it's empty, missing or unavailable, the weather sensor simply decides - so you don't have to set anything up."],
+  ["Sensor suchen, z. B. Regensensor", "Search sensor, e.g. rain sensor"],
+  ["☔ nass", "☔ wet"],
+  ["☔ trocken", "☔ dry"],
+  ["Regen-Vorbote", "Rain heads-up"],
+  ["Kommt laut stündlicher Vorhersage in den nächsten etwa 30 Minuten Regen, rinnen schon mal ein paar zarte Tropfen am linken und rechten Rand herunter. Braucht einen Wetter-Sensor mit stündlicher Vorhersage (z. B. Met.no, DWD, OpenWeatherMap).", "If the hourly forecast says rain is coming in the next 30 minutes or so, a few delicate drops already trickle down the left and right edges. Needs a weather sensor with an hourly forecast (e.g. Met.no, DWD, OpenWeatherMap)."],
+  ["Dein Wetter-Sensor liefert keine stündliche Vorhersage - der Regen-Vorbote bleibt deshalb aus.", "Your weather sensor provides no hourly forecast - so the rain heads-up stays off."],
+  ["💧 Regen bald", "💧 Rain soon"],
+  ["⚡ Blitz-Sensor (optional)", "⚡ Lightning sensor (optional)"],
+  ["Für die Integration „Blitzortung“: den Sensor „Lightning distance“ (Entfernung) wählen. Dann blitzt es NUR, wenn ein Blitz wirklich nah war (in den letzten 15 Minuten, näher als die Entfernung darunter) - egal was der Wetterdienst sagt. Leer oder nicht verfügbar = der Wetter-Sensor entscheidet.", "For the “Blitzortung” integration: choose the “Lightning distance” sensor. Then lightning ONLY flashes if a strike was really close (in the last 15 minutes, closer than the distance below) - whatever the weather service says. Empty or unavailable = the weather sensor decides."],
+  ["Sensor suchen, z. B. Lightning distance", "Search sensor, e.g. Lightning distance"],
+  ["Wie nah muss das Gewitter sein?", "How close must the thunderstorm be?"],
+  ["Blitze, die weiter weg sind, zählen nicht. Standard: 15 km.", "Lightning further away doesn't count. Default: 15 km."],
+  ["⚡ Gewitter nah", "⚡ Thunderstorm close"],
+  ["⚡ kein Gewitter", "⚡ no thunderstorm"],
+  ["🍂 Jahreszeiten-Sensor", "🍂 Season sensor"],
+  ["Der Sensor der Home-Assistant-Integration „Season“ (meldet spring, summer, autumn, winter). Ohne Sensor bleibt der Effekt leer.", "The sensor of the Home Assistant “Season” integration (reports spring, summer, autumn, winter). Without a sensor the effect stays empty."],
+  ["Sensor suchen, z. B. Jahreszeit", "Search sensor, e.g. season"],
+  ["Sensor fehlt!", "Sensor missing!"],
+  ["meldet keine Jahreszeit", "reports no season"],
+  ["🎅 Weihnachts-Schalter", "🎅 Christmas switch"],
+  ["Der Weihnachtsmann fliegt nur, solange dieser Schalter 'an' ist - ganz ohne festes Datum. Ohne Schalter kommt er gar nicht.", "Santa only flies while this switch is 'on' - no fixed date at all. Without a switch he doesn't come at all."],
+  ["Schalter suchen, z. B. Weihnachten", "Search switch, e.g. Christmas"],
+  ["Weihnachten", "Christmas"],
+  ["🎄 Weihnachts-Schalter", "🎄 Christmas switch"],
+  ["Ist er 'an', trägt die Eule nachts eine Nikolausmütze. Tagsüber liegt Schnee auf dem Vogelhäuschen, unterm Dach blinkt eine Lichterkette und der Vogel fliegt mit Mini-Mütze vorbei. Ganz ohne festes Datum. Halloween hat Vorrang.", "If it's 'on', the owl wears a Santa hat at night. During the day there is snow on the birdhouse, fairy lights twinkle under the roof and the bird flies by with a mini hat. No fixed date at all. Halloween takes priority."],
+  ["🌦️ Wetter-Sensor (optional)", "🌦️ Weather sensor (optional)"],
+  ["Meldet diese Wetter-Entity gerade Regen, schüttelt sich der Hund kurz.", "If this weather entity reports rain, the dog briefly shakes itself."],
+  ["🚂 Welcher Zug?", "🚂 Which train?"],
+  ["Abwechselnd = mal die blaue Dampflok mit allen Wagen, mal der silberne Schnellzug (nur mit Licht, ohne Ladung).Auch an Mülltagen abwechselnd (die Müll-Wagen fahren mit der Dampflok). Insgesamt kommt dabei nicht öfter ein Zug als bei „Anzahl“ eingestellt.", "Take turns = sometimes the blue steam train with all wagons, sometimes the silver high-speed train (lights only, no cargo). They also take turns on waste days (the waste wagons ride with the steam train). In total a train doesn't come more often than set under “Amount”."],
+  ["Abwechselnd", "Take turns"],
+  ["Nur Dampflok", "Steam train only"],
+  ["Nur Schnellzug", "High-speed train only"],
+  ["Dampflok", "Steam train"],
+  ["Schnellzug", "High-speed train"],
+  ["🚦 Bahnübergang", "🚦 Level crossing"],
+  ["Mitten im Bild ein Bahnübergang mit Ampel, Andreaskreuz und Schranken. Kommt ein Zug, geht die Ampel auf Rot und die Schranken senken sich; ist der letzte Wagen durch, gehen sie wieder hoch.", "A level crossing in the middle of the screen with a traffic light, crossbuck and barriers. When a train comes, the light turns red and the barriers lower; once the last wagon has passed, they go up again."],
+  ["Bahnübergang", "Level crossing"],
+  ["✏️ Schriftzug am Schnellzug", "✏️ Lettering on the high-speed train"],
+  ["Steht grau mitten auf dem Schnellzug (unter den Fenstern), der rote Streifen macht Platz dafür. Vorne und hinten steht immer „ICM“. Leer = in der Mitte kein Text. Höchstens 14 Zeichen.", "Shown in grey in the middle of the high-speed train (below the windows), the red stripe makes room for it. Front and back always say “ICM”. Empty = no text in the middle. At most 14 characters."],
+  ["z. B. Familienexpress", "e.g. Family Express"],
+  ["Ist er 'an', werden die Waggons festlich beladen: Schneemann, Weihnachtsmann, Geschenke und ein Geschenke-Sack.", "If it's 'on', the wagons get a festive load: snowman, Santa, presents and a sack of presents."],
+  ["🎄 Countdown-Waggon", "🎄 Countdown wagon"],
+  ["Solange der Weihnachts-Schalter an ist, fährt mitten zwischen den Weihnachts-Waggons ein Waggon mit kleinem Schild mit: Darauf steht nur die Zahl der Tage bis Heiligabend, rundherum blinkt eine rot-blaue Lichterkette wie die Schlusslampen (nur in den 60 Tagen davor). Am 24.12. steht ein goldener Stern drauf, ab dem 25.12. ist er weg. Nur an der Dampflok.", "While the Christmas switch is on, a wagon with a small sign rides in the middle of the Christmas wagons: it only shows the number of days until Christmas Eve, with red and blue fairy lights blinking around it like the tail lights (only in the 60 days before). On 24.12. it shows a golden star, from 25.12. it's gone. Steam train only."],
+  ["🍽️ Abendessen-Schalter", "🍽️ Dinner switch"],
+  ["Ist er 'an', tragen die Waggons Geschirr, Braten, Nachtisch und Getränke. Weihnachten hat Vorrang.", "If it's 'on', the wagons carry dishes, a roast, dessert and drinks. Christmas takes priority."],
+  ["Schalter suchen, z. B. Abendessen", "Search switch, e.g. dinner"],
+  ["Abendessen", "Dinner"],
+  ["🗑️ Müll-Kalender", "🗑️ Waste calendar"],
+  ["Am Tag vor der Abholung (ab 12 Uhr) bis zum Abholtag 12 Uhr fährt als vorletzter Wagen (vor dem Schlusswagen mit den Lampen) ein Müll-Waggon mit. Die Tonne passt zum Namen im Kalender: Gelber Sack/Wertstoff = gelbe Säcke, Papier = blau, Bio = braun, Glas = grün, sonst schwarze Restmüll-Tonne. Zwei Abholungen am selben Tag = je Müllart ein eigener Waggon. Geht auch mit einem an/aus-Schalter oder einem Sensor, der die Tage zählt (1 = morgen).", "From the day before collection (from 12 noon) until 12 noon on collection day, a waste wagon rides along as the second-to-last wagon (before the end wagon with the lamps). The bin matches the name in the calendar: yellow bag/recycling (Gelber Sack/Wertstoff) = yellow bags, paper (Papier) = blue, organic (Bio) = brown, glass (Glas) = green, otherwise a black general waste bin. Two collections on the same day = one wagon per type of waste. Also works with an on/off switch or a sensor that counts the days (1 = tomorrow)."],
+  ["Kalender suchen, z. B. Abfall", "Search calendar, e.g. waste"],
+  ["Müll", "Waste"],
+  ["🎃 Halloween-Schalter", "🎃 Halloween switch"],
+  ["Schalter suchen, z. B. Halloween", "Search switch, e.g. Halloween"],
+  ["👥 Wer zuhause ist, fährt mit", "👥 Whoever is home rides along"],
+  ["Für jede ausgewählte Person, die gerade zuhause ist, hängt hinten ein Waggon mit Profilbild (oder Anfangsbuchstabe). Reihenfolge = Reihenfolge beim Antippen.", "For every selected person who is home right now, a wagon with their profile picture (or first letter) is attached at the back. Order = the order you tap them in."],
+  ["🎟️ Gäste-Sensor", "🎟️ Guest sensor"],
+  ["Ein Sensor mit Namen und Komma (z. B. „Oma, Opa“) - pro Name ein Waggon. Hat Vorrang vor dem Text darunter.", "A sensor with names separated by commas (e.g. “Grandma, Grandpa”) - one wagon per name. Takes priority over the text below."],
+  ["Sensor suchen, z. B. Gäste", "Search sensor, e.g. guests"],
+  ["✏️ Gäste als Text", "✏️ Guests as text"],
+  ["Fester Text, falls kein Gäste-Sensor gewählt ist. Mehrere Namen mit Komma trennen.", "Fixed text if no guest sensor is selected. Separate several names with commas."],
+  ["z. B. Oma, Opa", "e.g. Grandma, Grandpa"],
+  ["Gäste", "Guests"],
+  ["Einstellungen", "Settings"],
+  ["nichts eingestellt", "nothing set"],
+  ["Diese Bedingungen gelten für", "These conditions apply to"],
+  ["Effekte. Stimmt hier etwas nicht, ist gar nichts zu sehen. Leer = immer.", "effects. If something here doesn't match, nothing is shown at all. Empty = always."],
+  ["Leer = immer anzeigen. Stehen hier mehrere Bedingungen, müssen", "Empty = always show. If there are several conditions here,"],
+  ["stimmen. Für „eins davon reicht“ nimm eine ODER-Gruppe.", "of them must match. For “one of them is enough” use an OR group."],
+  ["Gilt für alle Effekte", "Applies to all effects"],
+  ["Wann anzeigen?", "When to show?"],
+  ["＋ Bedingung", "＋ Condition"],
+  ["Entfernen", "Remove"],
+  ["✓ stimmt gerade", "✓ matches right now"],
+  ["Zeitraum", "Period"],
+  ["Zahlen-Wert", "Numeric value"],
+  ["ist nicht", "is not"],
+  ["🌙 Nachts", "🌙 At night"],
+  ["☀️ Tagsüber", "☀️ During the day"],
+  ["Person suchen", "Search person"],
+  ["Schalter suchen", "Search switch"],
+  ["Sensor suchen", "Search sensor"],
+  ["Entität suchen", "Search entity"],
+  ["Gerade:", "Right now:"],
+  ["Diese Bedingung („", "This condition (“"],
+  ["“) wird ausgewertet, kann aber nur im YAML geändert werden.", "”) is evaluated, but can only be changed in YAML."],
+  ["Erst oben ein Gerät wählen - dann kommen hier die Zustände zum Antippen.", "Choose a device above first - then the states will appear here to tap."],
+  ["Zustand", "State"],
+  ["eigener Wert, z. B. 21 oder Wohnzimmer", "own value, e.g. 21 or living room"],
+  ["läuft", "running"],
+  ["wartet", "waiting"],
+  ["für alle:", "for all:"],
+  ["↑ nach oben", "↑ move up"],
+  ["↓ nach unten", "↓ move down"],
+  ["⧉ kopieren", "⧉ copy"],
+  ["🗑️ entfernen", "🗑️ remove"],
+  ["Ja, entfernen", "Yes, remove"],
+  ["Nein", "No"],
+  ["Abbrechen", "Cancel"],
+  ["＋ Effekt hinzufügen", "＋ Add effect"],
+  ["Effekt an/aus", "Effect on/off"],
+  ["ausgeschaltet", "switched off"],
+  ["Noch kein Effekt drin - tipp auf „＋ Effekt hinzufügen“.", "No effect yet - tap “＋ Add effect”."],
+  ["Meine Effekte", "My effects"],
+  ["🔀 Mehrere Effekte in einer Karte?", "🔀 Several effects in one card?"],
+  ["In Liste umwandeln", "Convert to list"],
+  ["Macht aus dieser Karte eine Liste. Dieser Effekt bleibt mit allen Einstellungen drin, weitere kannst du dazunehmen - jeder mit eigenem „Wann anzeigen?“.", "Turns this card into a list. This effect stays in with all its settings, and you can add more - each with its own “When to show?”."],
+  ["Was ist neu", "What's new"],
+  ["Über die Karte", "About the card"],
+  ["Live-Vorschau", "Live preview"],
+  ["Bitte unter ⚙️ Einstellungen einen Wetter-Sensor wählen.", "Please choose a weather sensor under ⚙️ Settings."],
+  ["ⓘ Der Wetter-Sensor ist gerade nicht verfügbar - siehe ⚙️ Einstellungen.", "ⓘ The weather sensor is unavailable right now - see ⚙️ Settings."],
+  ["Gerade kein Wetter-Effekt (z. B. bewölkt am Tag).", "No weather effect right now (e.g. cloudy during the day)."],
+  ["Heute kein Feiertag", "No holiday today"],
+  ["Vorschau:", "Preview:"],
+  ["Bitte unter ⚙️ Einstellungen den Jahreszeiten-Sensor wählen.", "Please choose the season sensor under ⚙️ Settings."],
+  ["Keine Vorschau.", "No preview."],
+  ["laufen gerade", "running right now"],
+  ["laufen", "running"],
+  ["Noch kein Effekt in der Liste.", "No effect in the list yet."],
+  ["Gerade läuft nichts. Tipp einen Effekt an, um ihn trotzdem zu sehen.", "Nothing is running right now. Tap an effect to see it anyway."],
+  ["Kein Effekt ausgewählt.", "No effect selected."],
+  ["Diesen Effekt gibt es nicht mehr allein - siehe oben.", "This effect no longer exists on its own - see above."],
+  ["Gerade ist nichts eingeschaltet.", "Nothing is switched on right now."],
+  ["Wie oft der Komet vorbeizieht: Wenig ≈ alle 5-6 Min., Mittel ≈ alle 3-4 Min., Viel ≈ alle 1-2 Min. Steuert gleichzeitig die Anzahl der Sternschnuppen (3 / 5 / 8).", "How often the comet passes: Few ≈ every 5-6 min., Medium ≈ every 3-4 min., Many ≈ every 1-2 min. Also controls the number of shooting stars (3 / 5 / 8)."],
+  ["Wie oft der Labrador durchläuft: Wenig ≈ alle 5-6 Min., Mittel ≈ alle 3-4 Min., Viel ≈ alle 1-2 Min. (keine Partikelmenge, da es nur einen Hund gibt).", "How often the Labrador runs through: Few ≈ every 5-6 min., Medium ≈ every 3-4 min., Many ≈ every 1-2 min. (no particle amount, since there is only one dog)."],
+  ["Wie oft ein Zug vorbeifährt (Dampflok oder Schnellzug): Wenig ≈ alle 5-6 Min., Mittel ≈ alle 3-4 Min., Viel ≈ alle 1-2 Min. (keine Partikelmenge, da es nur eine gibt).", "How often a train passes (steam or high-speed train): Few ≈ every 5-6 min., Medium ≈ every 3-4 min., Many ≈ every 1-2 min. (no particle amount, since there is only one)."],
+  ["Wie oft tagsüber ein Vogel am Häuschen vorbeifliegt: Wenig ≈ alle 100 Sek., Mittel ≈ alle 60 Sek., Viel ≈ alle 30 Sek. (nachts sitzt dort die Eule, dann ohne Wirkung).", "How often a bird flies past the birdhouse during the day: Few ≈ every 100 sec., Medium ≈ every 60 sec., Many ≈ every 30 sec. (at night the owl sits there, then it has no effect)."],
+  ["Frühling: Menge der Blüten · Sommer: Anzahl der Bienen · Herbst: wie oft ein Windstoß Laub bringt (Wenig ≈ alle 5-6 Min., Mittel ≈ alle 3-4 Min., Viel ≈ alle 1-2 Min.) · Winter: Anzahl der glitzernden Eiskristalle.", "Spring: amount of blossoms · Summer: number of bees · Autumn: how often a gust of wind brings leaves (Few ≈ every 5-6 min., Medium ≈ every 3-4 min., Many ≈ every 1-2 min.) · Winter: number of glittering ice crystals."],
+  ["Halloween: Anzahl Kürbisse und Fledermäuse, wie oft Hexe und Gespenst kommen · Martini: wie oft der Laternenumzug kommt (Wenig ≈ alle 6 Min., Mittel ≈ alle 3-4 Min., Viel ≈ alle 1-2 Min.) · Adventskranz: immer gleich · Nikolaus: Anzahl Sterne · Weihnachtsmann: wie oft er vorbeifliegt · Silvester: Anzahl Raketen · Valentinstag: Anzahl Herzen · Ostern: Anzahl Eier und wie oft der Hase hoppelt.", "Halloween: number of pumpkins and bats, how often the witch and ghost come · St. Martin's Day: how often the lantern parade comes (Few ≈ every 6 min., Medium ≈ every 3-4 min., Many ≈ every 1-2 min.) · Advent wreath: always the same · St. Nicholas: number of stars · Santa Claus: how often he flies by · New Year's Eve: number of rockets · Valentine's Day: number of hearts · Easter: number of eggs and how often the bunny hops."],
+  ["An welchen Tagen?", "On which days?"],
+  ["Keinen Tag gewählt = jeden Tag.", "No day selected = every day."],
+  ["Mehrere gewählt = eins davon reicht.", "Several selected = one of them is enough."],
+  ["Geht auch über Mitternacht, z. B. 22:00 bis 06:00.", "Also works across midnight, e.g. 22:00 to 06:00."],
+  ["Antippen = ODER daraus machen", "Tap = turn into OR"],
+  ["Antippen = UND daraus machen", "Tap = turn into AND"],
+  ["zuhause", "home"],
+  ["🏠 zuhause", "🏠 home"],
+  ["unterwegs", "away"],
+  ["🚗 unterwegs", "🚗 away"],
+  ["immer", "always"],
+  ["Regen / Schnee", "Rain / Snow"],
+  ["Regen/Schnee", "Rain/Snow"],
+  ["Wind", "Wind"],
+  ["Stimmungsvolle Overlay-Effekte fürs Dashboard: Wetter, Himmel, Tiere, Deko und Anlässe - mit universellem Theme-Support.", "Atmospheric overlay effects for your dashboard: weather, sky, animals, decorations and occasions - with universal theme support."],
+  ["Alles ausgeschaltet", "Everything switched off"],
+];
+// Diese Wörter nur übersetzen, wenn sie ganz allein stehen (sonst zu riskant)
+const AOC_EN_EXACT_ONLY = new Set(["Wind", "läuft", "Zustand", "Nacht", "Sonne", "Effekt", "Wetter", "Müll", "Gäste", "Viel", "Hund", "Eule", "Zart"]);
+// Texte mit Zahlen/Namen mittendrin
+const AOC_EN_RULES = [
+  [/\b(\d+) von (\d+)\b/g, "$1 of $2"],
+  [/\b1 Person\b/g, "1 person"],
+  [/\b(\d+) Personen\b/g, "$1 people"],
+  [/\(ab (\d+\.\d+\.)\)/g, "(from $1)"],
+  [/(\d+)\. (Januar|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember|January|February|March|May|June|July|October|December)\b/g,
+    (m, d, mo) => `${d} ${AOC_EN_MONTHS[mo] || mo}`],
+  [/(^|[(\s,])(Mo|Di|Mi|Do|Fr|Sa|So)(?=[,)\s]|$)/g, (m, pre, d) => pre + AOC_EN_DAYS[d]],
+  [/^nur (?=\w)/, "only "],
+  [/ ist nicht /g, " is not "], [/ ist (?=\S)/g, " is "], [/ ist$/, " is"],
+  [/ nicht (?=\S)/g, " not "], [/ und (?=\S)/g, " and "],
+  [/ an( ·|$)/g, " on$1"], [/ aus( ·|$)/g, " off$1"],
+];
+const AOC_EN_MONTHS = { Januar: "January", Februar: "February", März: "March", April: "April", Mai: "May", Juni: "June", Juli: "July", August: "August", September: "September", Oktober: "October", November: "November", Dezember: "December" };
+const AOC_EN_DAYS = { Mo: "Mon", Di: "Tue", Mi: "Wed", Do: "Thu", Fr: "Fri", Sa: "Sat", So: "Sun" };
+
 class AmbientOverlayCardEditor extends HTMLElement {
   constructor() {
     super();
@@ -6363,7 +6889,10 @@ class AmbientOverlayCardEditor extends HTMLElement {
   set hass(hass) {
     const first = !this._hass;
     this._hass = hass;
-    if (first) {
+    // 🇬🇧 Sprache von Home Assistant übernehmen - gewechselt? Dann neu aufbauen
+    const langBefore = AOC_LANG;
+    aocSetLang(hass);
+    if (first || langBefore !== AOC_LANG) {
       this._render();
       return;
     }
@@ -7157,7 +7686,7 @@ class AmbientOverlayCardEditor extends HTMLElement {
     const keepTop = scroller ? scroller.scrollTop : null;
     if (this.isConnected && this.offsetHeight) this.style.minHeight = this.offsetHeight + "px";
 
-    this.shadowRoot.innerHTML = `
+    this.shadowRoot.innerHTML = TH(`
       <style>${EDITOR_CSS}</style>
       <div class="wrap">
         <div class="pv"${this._pvH ? ` style="height:${this._pvH}px"` : ""}>
@@ -7168,7 +7697,7 @@ class AmbientOverlayCardEditor extends HTMLElement {
         </div>
         ${AOC_UPD.server ? `<div class="updbar">${AOC_UPD.text()}<button type="button" class="btn prim" data-act="aocreload">Neu laden</button></div>` : ""}
         ${html}
-      </div>`;
+      </div>`);
 
     this._lastSig = this._hass ? this._statusSig() : null;
     this._afterRender(scroller, keepTop);
@@ -7586,7 +8115,7 @@ class AmbientOverlayCardEditor extends HTMLElement {
         el.hass = this._hass;
         el.selector = { state: { entity_id: eid, multiple: true } };
         el.value = this._curStates(node);
-        el.label = "Zustand";
+        el.label = T("Zustand");
         el.required = false;
         el.style.display = "block";
         el.addEventListener("value-changed", (e) => {
@@ -7752,9 +8281,9 @@ class AmbientOverlayCardEditor extends HTMLElement {
         // Aufgeklappter Effekt: immer zeigen, auch wenn er gerade wartet
         const cfg = this._cfg(`e${i}`);
         parts = this._previewParts(cfg);
-        tag.textContent = `Live-Vorschau · ${this._tile(cfg.event)[3]}`;
+        tag.textContent = T(`Live-Vorschau · ${this._tile(cfg.event)[3]}`);
         const nx = !parts.length && this._previewNextHoliday(cfg);
-        if (nx) { parts = nx.parts; tag.textContent = `Heute kein Feiertag · Vorschau: ${nx.label}`; }
+        if (nx) { parts = nx.parts; tag.textContent = T(`Heute kein Feiertag · Vorschau: ${nx.label}`); }
         if (!parts.length) empty = cfg.event === "weather_auto"
           ? this._weatherEmpty(cfg)
           : (cfg.event === "seasons" && !cfg.season_entity) ? "Bitte unter ⚙️ Einstellungen den Jahreszeiten-Sensor wählen."
@@ -7762,18 +8291,18 @@ class AmbientOverlayCardEditor extends HTMLElement {
       } else {
         const active = effects.map((_, k) => k).filter((k) => entryStatus(effects[k], this._config.conditions, this._hass).on);
         active.forEach((k) => { parts = parts.concat(this._previewParts(this._cfg(`e${k}`))); });
-        tag.textContent = `Live-Vorschau · ${active.length} von ${effects.length} laufen gerade`;
+        tag.textContent = T(`Live-Vorschau · ${active.length} von ${effects.length} laufen gerade`);
         if (!effects.length) empty = "Noch kein Effekt in der Liste.";
         else if (!parts.length) empty = "Gerade läuft nichts. Tipp einen Effekt an, um ihn trotzdem zu sehen.";
       }
     } else {
       const c = this._config;
-      tag.textContent = "Live-Vorschau";
+      tag.textContent = T("Live-Vorschau");
       if (!c || c.event === "off") empty = "Kein Effekt ausgewählt.";
       else {
         parts = this._previewParts(c);
         const nx = !parts.length && this._previewNextHoliday(c);
-        if (nx) { parts = nx.parts; tag.textContent = `Heute kein Feiertag · Vorschau: ${nx.label}`; }
+        if (nx) { parts = nx.parts; tag.textContent = T(`Heute kein Feiertag · Vorschau: ${nx.label}`); }
         if (!parts.length && c.event === "weather_auto") {
           empty = this._weatherEmpty(c);
         } else if (!parts.length && RETIRED_EVENTS[c.event]) {
@@ -7786,7 +8315,7 @@ class AmbientOverlayCardEditor extends HTMLElement {
       }
     }
 
-    msg.textContent = empty;
+    msg.textContent = T(empty);
     stage.innerHTML = parts.length
       ? `<style>${parts.map((p) => p.css).join("\n")}</style>${parts.map((p) => `<div>${p.html}</div>`).join("")}`
       : "";

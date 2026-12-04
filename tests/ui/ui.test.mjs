@@ -1,5 +1,5 @@
 // 🧪 Browser-Test der Ambient-Karte (ganz ohne Home Assistant: hass wird nur vorgetäuscht).
-// Prüft: Karte lädt ohne JavaScript-Fehler, Editor öffnet, Regen, Schnee, Zug und Feiertage erscheinen.
+// Prüft: Karte lädt ohne JavaScript-Fehler, Editor öffnet (deutsch und englisch), Regen, Schnee, Zug und Feiertage erscheinen.
 // Start: node tests/ui/ui.test.mjs   (OUT=<ordner> speichert zusätzlich Bildschirmfotos)
 import { chromium } from "playwright";
 import fs from "fs"; import path from "path"; import { fileURLToPath } from "url";
@@ -95,6 +95,24 @@ await run("advent-montag", { event: "holidays" }, "sunny", ".advent", { now: new
   allErrs.push(...errs.map((e) => `editor: ${e}`));
   await page.close();
 }
+// 🇬🇧 Englisch: Home Assistant auf Englisch = Editor auf Englisch, auf Deutsch = deutsch
+for (const lang of ["en", "de"]) {
+  const page = await browser.newPage({ viewport: { width: 600, height: 900 } });
+  const errs = []; page.on("pageerror", (e) => errs.push(String(e)));
+  await page.setContent(`<!doctype html><html><body></body></html>`);
+  await page.addScriptTag({ content: card });
+  res[`lang-${lang}`] = await page.evaluate(async (lang) => {
+    const ed = await customElements.get("ambient-overlay-card").getConfigElement();
+    ed.hass = { states: {}, themes: {}, language: lang, locale: { language: lang } };
+    ed.setConfig({ event: "weather_auto" });
+    document.body.appendChild(ed);
+    await new Promise((r) => setTimeout(r, 500));
+    return ed.shadowRoot.textContent;
+  }, lang);
+  if (OUT) await page.screenshot({ path: `${OUT}/editor-${lang}.png`, fullPage: true });
+  allErrs.push(...errs.map((e) => `editor-${lang}: ${e}`));
+  await page.close();
+}
 await browser.close();
 
 let fails = 0;
@@ -110,7 +128,9 @@ check("🎃 Halloween am 31.10.: Kürbis, Gespenst oder Hexe da", res.halloween 
 check("🕯️ Adventskranz am 1. Advent da", res.advent > 0);
 check("🕯️ Adventskranz am Montag danach wieder weg", res["advent-montag"] === 0);
 check("🛠️ Editor öffnet mit Effekt-Kacheln", res.editor.tiles > 0 && res.editor.text > 0);
+check("🇬🇧 Editor auf Englisch (Settings, Appearance, Snow layer)", ["Settings", "Appearance", "Snow layer", "Weather missing!"].every((w) => res["lang-en"].includes(w)) && !/Einstellungen|Aussehen|Schneedecke|Wetter fehlt/.test(res["lang-en"]));
+check("🇩🇪 Editor auf Deutsch bleibt deutsch", ["Einstellungen", "Aussehen", "Schneedecke"].every((w) => res["lang-de"].includes(w)));
 check("keine JavaScript-Fehler", allErrs.length === 0);
 if (allErrs.length) console.log(allErrs.join("\n"));
-console.log(fails ? `\n${fails} Fehler (${JSON.stringify(res)})` : "\nAlles ok 🎉");
+console.log(fails ? `\n${fails} Fehler (${JSON.stringify({ ...res, "lang-en": undefined, "lang-de": undefined })})` : "\nAlles ok 🎉");
 process.exit(fails ? 1 : 0);

@@ -74,6 +74,7 @@ Ein Klick öffnet es direkt in deinem Home Assistant: [![In HACS öffnen](https:
 | ⓘ **Sensor fehlt?** | Fehlt ein gewählter Sensor oder ist er „nicht verfügbar“, steht im Editor direkt darunter ein oranger ⓘ-Hinweis, was die Karte jetzt macht. In der Liste gibt's einen roten Punkt. |
 | 🌫️ **Sanft statt hart** | Wechselt das Wetter von selbst, blendet der alte Effekt weich aus. |
 | 🧺 **Alles in einer Karte** | Alle Effekte in einer einzigen Karte, jeder mit eigenem **„🕒 Wann anzeigen?“** – zum Antippen statt YAML: nur nachts, Zeitraum im Jahr, Uhrzeit, Schalter, Person zuhause, Wetter … plus ODER-/UND-Gruppen. Grüne und graue Punkte zeigen, was gerade läuft und warum etwas wartet. |
+| 🇬🇧 **Deutsch oder Englisch** | Steht Home Assistant auf Deutsch, ist der Editor deutsch. Bei jeder anderen Sprache spricht er Englisch – Schalter, ⓘ-Hilfen, Hinweise, „Was ist neu“ und Credits. |
 | 👁️ **Editor mit Live-Vorschau** | Effekte als Kacheln zum Antippen, aufklappbare Bereiche, Schiebeschalter und Suchfelder wie in Home Assistant. Oben eine Vorschau mit Knopf „▶ Jetzt vorbeifliegen lassen“ – so musst du nicht minutenlang auf Hexe, Zug oder Hund warten. |
 | 🌗 **Hell & Dunkel** | Die Karte erkennt das Theme selbst, auch wenn es nur auf einer einzelnen Dashboard-Seite gesetzt ist. |
 | 🔋 **Akku-schonend** | Fast alles läuft über CSS (Grafikkarte). Ist der Tab im Hintergrund, pausieren die Animationen. |
