@@ -5,7 +5,7 @@
 
 // 🏷️ Versionsnummer: Wird sie erhöht und auf GitHub hochgeladen, legt
 // GitHub automatisch ein Release an (z. B. v1.0.9). Beta: "1.1.0-beta.1".
-const CARD_VERSION = "1.0.23-beta.6";
+const CARD_VERSION = "1.0.23-beta.7";
 
 /* ============================== CREDITS ============================== */
 // 🎩 Mister-M-Logo direkt in der Datei (die Karte ist nur eine einzige Datei,
@@ -776,7 +776,8 @@ function renderSnow(cfg, hass, hostEl) {
     }
   `;
 
-  const snowLevel = typeof cfg._snowLevel === "number" ? cfg._snowLevel : 0;
+  // ☃️ Schneedecke abgeschaltet (snow_accumulation: false) = keine Schicht unten
+  const snowLevel = cfg.snow_accumulation !== false && typeof cfg._snowLevel === "number" ? cfg._snowLevel : 0;
   const accumHeight = Math.min(18, snowLevel * 0.18);
   const accumHtml = accumHeight > 0
     ? `<div class="snow-accumulation" aria-hidden="true" style="height:${accumHeight.toFixed(2)}vh; background:linear-gradient(180deg, rgba(255,255,255,0.92), rgba(230,238,245,0.8));"></div>`
@@ -5062,6 +5063,7 @@ const EFFECT_DEFAULTS = {
   rain_hint: true,
   rain_puddles: true,
   dew: true,
+  snow_accumulation: true,
   garbage_entity: "",
   lightning_entity: "",
   lightning_km: 15,
@@ -5727,7 +5729,10 @@ class AmbientOverlayCard extends HTMLElement {
   }
 
   _updateSnowAccumulation(events) {
-    const snowActive = events.includes("snow");
+    // ☃️ Schneedecke wächst nur, wenn ein Schnee-Effekt läuft UND sie bei
+    // ihm nicht abgeschaltet ist (snow_accumulation: false). Aus = auch kein
+    // 15-Sekunden-Neuzeichnen, spart Last auf schwachen Geräten.
+    const snowActive = events.some((k) => k.split("#")[0] === "snow" && this._cfgFor(k)?.snow_accumulation !== false);
     if (snowActive) {
       if (!this._snowTimer) {
         this._snowTimer = setInterval(() => {
@@ -6056,6 +6061,7 @@ const GROUP_TEXT = {
 // darunter die letzten Neuerungen, Neuestes oben, höchstens 15.
 // Neuerungen der laufenden Beta (nur sichtbar, wenn CARD_VERSION "-beta" enthält)
 const AOC_BETA_NEWS = [
+  "☃️ Schneedecke abschaltbar: Die Schneeschicht, die beim Schneien unten liegen bleibt, lässt sich jetzt im Editor bei den Wetter-Einstellungen ausschalten (oder per snow_accumulation: false). Wunsch aus der GitHub-Diskussion #2, danke!",
   "🧪 Automatischer Browser-Test: Bei jedem Hochladen prüft GitHub jetzt in einem echten Browser, ob die Karte ohne Fehler lädt und Regen, Schnee, Zug, Feiertage und Editor erscheinen. Erst dann gibt es ein Release",
   "🐶 Wachhund (Dependabot) meldet einmal im Monat veraltete GitHub-Bausteine",
   "🙈 Beispiel-Namen im Code neutral (Anna, Ben)",
@@ -6708,6 +6714,8 @@ class AmbientOverlayCardEditor extends HTMLElement {
       set += swRow("dew", "🌫️", "Morgentau",
         "Früh morgens (die Sonne ist gerade aufgegangen und noch tief) und bei mindestens 85 % Luftfeuchtigkeit beschlägt unten ein Streifen wie eine Fensterscheibe (oben fein, unten dicke Tropfen). Bei Frost gibt's stattdessen Eis, bei Regen ist eh alles nass.");
       if (wx.events.includes("dew")) sum.push("🌫️ Tau");
+      set += swRow("snow_accumulation", "☃️", "Schneedecke",
+        "Schneit es eine Weile, bleibt unten langsam eine kleine Schneeschicht liegen. Aus = es schneit, aber unten bleibt nichts liegen.");
       set += this._picker(scope, "☔ Eigener Regen-Sensor (optional)", "rain_entity", ["binary_sensor", "sensor", "input_boolean"],
         "Zum Beispiel der Regenmelder im Garten (an/aus) oder die Regenrate deiner Wetterstation in mm/h. Er hat Vorrang vor dem Wetterdienst: nass = Regen, trocken = kein Regen. Leer, fehlt er oder ist er nicht verfügbar, entscheidet einfach der Wetter-Sensor - du musst also nichts einrichten.",
         "Sensor suchen, z. B. Regensensor");

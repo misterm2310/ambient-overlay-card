@@ -21,7 +21,7 @@ const fakeHass = (weather) => ({
 });
 
 // Lädt eine frische Seite mit einer Karte und gibt Fehler + Seite zurück
-async function cardPage(config, weather = "sunny", { now } = {}) {
+async function cardPage(config, weather = "sunny", { now, advance } = {}) {
   const page = await browser.newPage({ viewport: { width: 1000, height: 600 }, deviceScaleFactor: 1, locale: "de-DE" });
   const errs = [];
   page.on("pageerror", (e) => errs.push(String(e)));
@@ -42,6 +42,8 @@ async function cardPage(config, weather = "sunny", { now } = {}) {
     window.__card = c;
   }, { config, hass: fakeHass(weather) });
   await page.waitForTimeout(800);
+  // ⏩ Uhr vorspulen (z. B. damit die Schneedecke wachsen kann)
+  if (advance) { await page.clock.runFor(advance); await page.waitForTimeout(300); }
   return { page, errs };
 }
 
@@ -65,6 +67,10 @@ await run("nachthimmel", { event: "night_sky" }, "sunny", ".aoc-layer, div, svg"
 await run("regen", { event: "weather_auto", weather_entity: "weather.home" }, "rainy", ".rain .drop");
 await run("sonne-ohne-regen", { event: "weather_auto", weather_entity: "weather.home" }, "sunny", ".rain .drop, .snowflake");
 await run("schnee", { event: "weather_auto", weather_entity: "weather.home" }, "snowy", ".snowflake");
+// ☃️ Schneedecke: wächst nach einer Weile Schnee, außer sie ist abgeschaltet
+const snowNow = new Date("2026-12-04T12:00:00");
+await run("schneedecke", { event: "weather_auto", weather_entity: "weather.home" }, "snowy", ".snow-accumulation", { now: snowNow, advance: 120000 });
+await run("schneedecke-aus", { event: "weather_auto", weather_entity: "weather.home", snow_accumulation: false }, "snowy", ".snow-accumulation", { now: snowNow, advance: 120000 });
 await run("zug", { event: "train" }, "sunny", ".train-wheel");
 // 🎉 Feiertage: Halloween am 31.10., Adventskranz am 1. Advent 2026 (29.11.), aber nicht am Montag danach
 await run("halloween", { event: "holidays" }, "sunny", ".pumpkin, .ghost-box, .witch-box", { now: new Date("2026-10-31T12:00:00") });
@@ -97,6 +103,8 @@ check("Nachthimmel: Karte lädt und zeichnet etwas", res.nachthimmel > 0);
 check("🌧️ Regen: Tropfen erscheinen", res.regen > 0);
 check("☀️ Sonne: kein Regen, kein Schnee", res["sonne-ohne-regen"] === 0);
 check("❄️ Schnee: Flocken erscheinen", res.schnee > 0);
+check("☃️ Schneedecke wächst beim Schneien", res.schneedecke > 0);
+check("☃️ Schneedecke aus: unten bleibt nichts liegen", res["schneedecke-aus"] === 0);
 check("🚂 Zug: Räder sind da", res.zug > 0);
 check("🎃 Halloween am 31.10.: Kürbis, Gespenst oder Hexe da", res.halloween > 0);
 check("🕯️ Adventskranz am 1. Advent da", res.advent > 0);

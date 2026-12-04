@@ -61,7 +61,7 @@ Ein Klick öffnet es direkt in deinem Home Assistant: [![In HACS öffnen](https:
 | 🎄 **Weihnachts-Look** | Solange dein Weihnachts-Schalter (`santa_sensor`) an ist: Weihnachtsmann-Schlitten bei den Feiertagen, festlich beladene Dampflok mit Countdown-Waggon (Tage bis Heiligabend mit Lichterkette), Eule mit Nikolausmütze, Vogelhäuschen mit Schnee und blinkender Lichterkette (der Vogel trägt eine Mini-Mütze). Kein festes Datum. |
 | 👻 **Halloween-Look** | Am 31. Oktober ganz von selbst (oder per Schalter): Zug mit Kürbissen, Hexenkessel, Sarg und Süßigkeiten, Labrador mit Teufelshörnchen, Eule mit Hexenhut, Vogelhäuschen mit Kürbis und Spinnwebe (der Vogel trägt einen Mini-Hexenhut) und ein oranger Mond (in seiner echten Mondphase). |
 | 🕷️ **Spinne** | Spinne im Netz (verliert kurz den Halt und tut dann so, als wäre nichts gewesen). |
-| ☃️ **Wachsende Schneedecke** | Schneit es eine Weile, bleibt unten langsam eine kleine Schneeschicht liegen. |
+| ☃️ **Wachsende Schneedecke** | Schneit es eine Weile, bleibt unten langsam eine kleine Schneeschicht liegen. Abschalten: `snow_accumulation: false` oder im Editor bei den Wetter-Einstellungen. |
 | 🌫️ **Morgentau** | Früh morgens (die Sonne ist gerade aufgegangen und steht noch tief) und bei mindestens 85 % Luftfeuchtigkeit laut Wetter-Sensor beschlägt unten ein Streifen wie eine Fensterscheibe: oben feiner Nebel, unten dicke Tropfen und ein paar Laufspuren. Steht still, kostet also kaum Leistung. Bei Frost gibt's Eis, bei Regen ist eh alles nass. Abschalten: `dew: false`. |
 | 🫧 **Spritzer am Boden** | Bei Regen spritzen ganz unten, wo die Tropfen auf den Boden kommen, kleine Ringe auf (Niesel = wenige, Starkregen = mehr und schnellere). Abschalten: `rain_puddles: false`. |
 | 🥶 **Frost-Ränder** | Ist es draußen unter 0 °C, vereisen die Ränder vom Bildschirm wie eine gefrorene Scheibe: am Rand dichter weißer Eis-Zucker, nach innen lockerer, große Eiskristalle in den Ecken, die Mitte bleibt frei – je kälter, desto tiefer (höchstens 15 % ins Bild, also schmaler als der Morgentau-Beschlag). Steht still, kostet also kaum Leistung. Läuft in der Wetter-Automatik bei jedem Wetter mit. |
@@ -149,7 +149,7 @@ Karte hinzufügen → **Ambient Overlay Card** → im Editor. Eine neue Karte st
 3. **🧩 Was soll gezeigt werden?** (bei Geburtstag, Nachthimmel, Jahreszeiten und Feiertage): jedes Teil mit eigenem Schiebeschalter. Beim Geburtstag steht hier auch der Text für die Wimpelkette und ein Zahlenfeld für die Höhe des Schriftzugs (in Pixeln). Bei den Feiertagen kommen darunter die Teile von Halloween. Ist heute kein Feiertag, zeigt die Vorschau den nächsten.
 4. **🎨 Aussehen:** Anzahl (Wenig/Mittel/Viel), Deckkraft (Zart/Dezent/Kräftig). Die Farbe stellt sich immer automatisch passend zu Hell/Dunkel ein.
 5. **⚙️ Einstellungen** – je nach Effekt:
-   * **🌦️ Wetter:** deine `weather.*`-Entity (ohne sie zeigt der Bereich rot „Wetter fehlt!“). Dazu Schiebeschalter für Frost-Ränder, Regenstärke, Wind, 🫧 Spritzer am Boden, 🌫️ Morgentau und Regen-Vorbote.
+   * **🌦️ Wetter:** deine `weather.*`-Entity (ohne sie zeigt der Bereich rot „Wetter fehlt!“). Dazu Schiebeschalter für Frost-Ränder, Regenstärke, Wind, 🫧 Spritzer am Boden, 🌫️ Morgentau, ☃️ Schneedecke und Regen-Vorbote.
    * **🐕 Labrador:** optional die Wetter-Entity fürs Schütteln bei Regen.
    * **🚂 Dampflok:** „Welcher Zug?“ (abwechselnd, nur Dampflok, nur Schnellzug), Weihnachts-, Abendessen- und Halloween-Schalter, Personen zum Antippen, Gäste-Sensor oder fester Gäste-Text und der 🗑️ Müll-Kalender. Sind mehrere Schalter an, gilt: Weihnachten vor Abendessen vor Halloween.
    * **🍂 Jahreszeiten:** der Jahreszeiten-Sensor (Integration „Season“, meldet `spring`/`summer`/`autumn`/`winter`). Ohne ihn zeigt der Bereich rot „Sensor fehlt!“ und der Effekt bleibt leer.
@@ -385,6 +385,7 @@ leaf_colors:
 | `rain_hint` | `true` | Wetter-Automatik: 💧 Regen-Vorbote (braucht stündliche Vorhersage) |
 | `rain_puddles` | `true` | Wetter-Automatik: 🫧 Spritzer am Boden bei Regen |
 | `dew` | `true` | Wetter-Automatik: 🌫️ Morgentau (morgens, ab 85 % Luftfeuchtigkeit) |
+| `snow_accumulation` | `true` | ☃️ Schneedecke unten beim Schneien an/aus (Wetter-Automatik und Effekt `snow`) |
 | `lightning_entity` | – | Wetter-Automatik: ⚡ Sensor „Lightning distance“ der Integration Blitzortung. Gesetzt = Blitz nur bei nahem Gewitter. Nicht verfügbar = `weather_entity` entscheidet |
 | `lightning_km` | `15` | Wie nah ein Blitz sein muss (km) |
 | `birthday_text` | `Happy Birthday!` | Text auf der Wimpelkette (wird gegen Schadcode abgesichert) |
