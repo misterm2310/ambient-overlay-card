@@ -76,6 +76,8 @@ await run("zug", { event: "train" }, "sunny", ".train-wheel");
 await run("halloween", { event: "holidays" }, "sunny", ".pumpkin, .ghost-box, .witch-box", { now: new Date("2026-10-31T12:00:00") });
 await run("advent", { event: "holidays" }, "sunny", ".advent", { now: new Date("2026-11-29T12:00:00") });
 await run("advent-montag", { event: "holidays" }, "sunny", ".advent", { now: new Date("2026-11-30T12:00:00") });
+await run("nikolaus", { event: "holidays" }, "sunny", ".boot", { now: new Date("2026-12-06T12:00:00") });
+await run("nikolaus-vortag", { event: "holidays" }, "sunny", ".boot", { now: new Date("2026-12-05T12:00:00") });
 
 // 🛠️ Editor öffnet und zeigt die Effekt-Kacheln
 {
@@ -127,6 +129,8 @@ check("🚂 Zug: Räder sind da", res.zug > 0);
 check("🎃 Halloween am 31.10.: Kürbis, Gespenst oder Hexe da", res.halloween > 0);
 check("🕯️ Adventskranz am 1. Advent da", res.advent > 0);
 check("🕯️ Adventskranz am Montag danach wieder weg", res["advent-montag"] === 0);
+check("👢 Nikolaus-Stiefel am 6.12. da", res.nikolaus === 2);
+check("👢 Nikolaus-Stiefel am 5.12. noch nicht da", res["nikolaus-vortag"] === 0);
 check("🛠️ Editor öffnet mit Effekt-Kacheln", res.editor.tiles > 0 && res.editor.text > 0);
 check("🇬🇧 Editor auf Englisch (Settings, Appearance, Snow layer)", ["Settings", "Appearance", "Snow layer", "Weather missing!"].every((w) => res["lang-en"].includes(w)) && !/Einstellungen|Aussehen|Schneedecke|Wetter fehlt/.test(res["lang-en"]));
 check("🇩🇪 Editor auf Deutsch bleibt deutsch", ["Einstellungen", "Aussehen", "Schneedecke"].every((w) => res["lang-de"].includes(w)));

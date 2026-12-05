@@ -5,7 +5,7 @@
 
 // 🏷️ Versionsnummer: Wird sie erhöht und auf GitHub hochgeladen, legt
 // GitHub automatisch ein Release an (z. B. v1.0.9). Beta: "1.1.0-beta.1".
-const CARD_VERSION = "1.0.23-beta.8";
+const CARD_VERSION = "1.0.23-beta.9";
 
 /* ============================== CREDITS ============================== */
 // 🎩 Mister-M-Logo direkt in der Datei (die Karte ist nur eine einzige Datei,
@@ -4370,8 +4370,8 @@ const HOLIDAYS = [
     (d) => d.getMonth() === 10 && (d.getDate() === 10 || d.getDate() === 11)],
   ["advent", "advent", "🕯️", "Adventskranz", "Nur an den 4 Advent-Sonntagen, 1 – 4 Kerzen brennen",
     (d) => adventNumber(d) > 0],
-  ["nikolaus", "boots", "👢", "Nikolaus", "5. – 6. Dezember, gefüllte Stiefel",
-    (d) => d.getMonth() === 11 && (d.getDate() === 5 || d.getDate() === 6)],
+  ["nikolaus", "boots", "👢", "Nikolaus", "Nur am 6. Dezember, gefüllte Stiefel",
+    (d) => d.getMonth() === 11 && d.getDate() === 6],
   ["christmas", "santa", "🎅", "Weihnachtsmann", "Nur wenn der Weihnachts-Schalter an ist",
     (d, cfg, hass) => entityIsOn(hass, cfg?.santa_sensor)],
   ["silvester", "fireworks", "🎆", "Silvester", "31. Dezember – 1. Januar, Feuerwerk",
@@ -6119,6 +6119,7 @@ const GROUP_TEXT = {
 // darunter die letzten Neuerungen, Neuestes oben, höchstens 15.
 // Neuerungen der laufenden Beta (nur sichtbar, wenn CARD_VERSION "-beta" enthält)
 const AOC_BETA_NEWS = [
+  "👢 Nikolaus-Stiefel nur noch am 6. Dezember selbst (vorher schon ab dem 5.)",
   "🇬🇧 Englisch: Steht Home Assistant nicht auf Deutsch, spricht der Editor jetzt Englisch: alle Schalter, ⓘ-Hilfen, Hinweise, Was ist neu und Credits. Mit deutschem Home Assistant bleibt alles wie gewohnt",
   "☃️ Schneedecke abschaltbar: Die Schneeschicht, die beim Schneien unten liegen bleibt, lässt sich jetzt im Editor bei den Wetter-Einstellungen ausschalten (oder per snow_accumulation: false). Wunsch aus der GitHub-Diskussion #2, danke!",
   "🧪 Automatischer Browser-Test: Bei jedem Hochladen prüft GitHub jetzt in einem echten Browser, ob die Karte ohne Fehler lädt und Regen, Schnee, Zug, Feiertage und Editor erscheinen. Erst dann gibt es ein Release",
@@ -6427,7 +6428,7 @@ const AOC_EN = [
   ["Adventskranz", "Advent wreath"],
   ["Nur an den 4 Advent-Sonntagen, 1 – 4 Kerzen brennen", "Only on the 4 Sundays of Advent, 1 – 4 candles burning"],
   ["Nikolaus", "St. Nicholas"],
-  ["5. – 6. Dezember, gefüllte Stiefel", "5 – 6 December, filled boots"],
+  ["Nur am 6. Dezember, gefüllte Stiefel", "Only on 6 December, filled boots"],
   ["Weihnachtsmann", "Santa Claus"],
   ["Nur wenn der Weihnachts-Schalter an ist", "Only when the Christmas switch is on"],
   ["Silvester", "New Year's Eve"],
