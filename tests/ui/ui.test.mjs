@@ -1,5 +1,5 @@
 // 🧪 Browser-Test der Ambient-Karte (ganz ohne Home Assistant: hass wird nur vorgetäuscht).
-// Prüft: Karte lädt ohne JavaScript-Fehler, Editor öffnet (deutsch und englisch), Regen, Schnee, Zug und Feiertage erscheinen.
+// Prüft: Karte lädt ohne JavaScript-Fehler, Editor öffnet (deutsch und englisch), Effekte per ⠿ ziehen, Regen, Schnee, Zug und Feiertage erscheinen.
 // Start: node tests/ui/ui.test.mjs   (OUT=<ordner> speichert zusätzlich Bildschirmfotos)
 import { chromium } from "playwright";
 import fs from "fs"; import path from "path"; import { fileURLToPath } from "url";
@@ -97,6 +97,50 @@ await run("nikolaus-vortag", { event: "holidays" }, "sunny", ".boot", { now: new
   allErrs.push(...errs.map((e) => `editor: ${e}`));
   await page.close();
 }
+// ⠿ Effekt-Liste: Reihenfolge per Ziehen (Maus/Finger) und per Pfeiltasten ändern
+for (const lang of ["de", "en"]) {
+  const page = await browser.newPage({ viewport: { width: 600, height: 900 } });
+  const errs = []; page.on("pageerror", (e) => errs.push(String(e)));
+  await page.setContent(`<!doctype html><html><body></body></html>`);
+  await page.addScriptTag({ content: card });
+  await page.evaluate(async (lang) => {
+    const ed = await customElements.get("ambient-overlay-card").getConfigElement();
+    ed.hass = { states: {}, themes: {}, language: lang, locale: { language: lang } };
+    ed.setConfig({ effects: [{ event: "night_sky" }, { event: "train" }, { event: "holidays" }] });
+    ed.addEventListener("config-changed", (e) => { ed.setConfig(e.detail.config); window.__order = e.detail.config.effects.map((x) => x.event).join(","); });
+    document.body.appendChild(ed);
+    window.__ed = ed;
+    await new Promise((r) => setTimeout(r, 500));
+  }, lang);
+  const info = () => page.evaluate(() => {
+    const r = window.__ed.shadowRoot;
+    return { grips: r.querySelectorAll("[data-grip]").length, title: r.querySelector("[data-grip]")?.title || "",
+      updown: [...r.querySelectorAll("button")].some((b) => /nach oben|nach unten|move up|move down/.test(b.textContent)), hint: r.querySelector(".griphint")?.textContent || "",
+      focus: r.activeElement?.dataset?.grip ?? null };
+  });
+  const before = await info();
+  // Ersten Effekt am ⠿ nach ganz unten ziehen
+  const box = async (i) => page.evaluate((i) => { const b = window.__ed.shadowRoot.querySelector(`[data-grip="${i}"]`).getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; }, i);
+  const g0 = await box(0), g2 = await box(2);
+  if (OUT && lang === "de") await page.screenshot({ path: `${OUT}/ziehen-vorher.png` });
+  await page.mouse.move(g0.x, g0.y); await page.mouse.down();
+  for (let k = 1; k <= 10; k++) await page.mouse.move(g0.x, g0.y + (g2.y - g0.y + 10) * k / 10);
+  if (OUT && lang === "de") await page.screenshot({ path: `${OUT}/ziehen-mittendrin.png` });
+  await page.mouse.up();
+  await page.waitForTimeout(200);
+  const afterDrag = await page.evaluate(() => window.__order);
+  // Pfeiltasten: ⠿ des letzten (night_sky) anklicken, dann ↑ = eins hoch
+  const g2b = await box(2);
+  await page.mouse.click(g2b.x, g2b.y);
+  await page.keyboard.press("ArrowUp");
+  await page.waitForTimeout(200);
+  const afterKey = await page.evaluate(() => window.__order);
+  const after = await info();
+  if (OUT && lang === "de") await page.screenshot({ path: `${OUT}/ziehen-nachher.png` });
+  res[`drag-${lang}`] = { before, afterDrag, afterKey, after };
+  allErrs.push(...errs.map((e) => `drag-${lang}: ${e}`));
+  await page.close();
+}
 // 🇬🇧 Englisch: Home Assistant auf Englisch = Editor auf Englisch, auf Deutsch = deutsch
 for (const lang of ["en", "de"]) {
   const page = await browser.newPage({ viewport: { width: 600, height: 900 } });
@@ -134,7 +178,12 @@ check("👢 Nikolaus-Stiefel am 5.12. noch nicht da", res["nikolaus-vortag"] ===
 check("🛠️ Editor öffnet mit Effekt-Kacheln", res.editor.tiles > 0 && res.editor.text > 0);
 check("🇬🇧 Editor auf Englisch (Settings, Appearance, Snow layer)", ["Settings", "Appearance", "Snow layer", "Weather missing!"].every((w) => res["lang-en"].includes(w)) && !/Einstellungen|Aussehen|Schneedecke|Wetter fehlt/.test(res["lang-en"]));
 check("🇩🇪 Editor auf Deutsch bleibt deutsch", ["Einstellungen", "Aussehen", "Schneedecke"].every((w) => res["lang-de"].includes(w)));
+const dd = res["drag-de"], de2 = res["drag-en"];
+check("⠿ Anfasser an jedem Effekt, keine ↑↓-Knöpfe mehr", dd.before.grips === 3 && !dd.before.updown && dd.before.title === "Zum Verschieben ziehen" && dd.before.hint.includes("ziehen"));
+check("⠿ Ziehen: erster Effekt landet ganz unten", dd.afterDrag === "train,holidays,night_sky");
+check("⠿ Pfeiltaste ↑: Effekt rückt eins hoch, Anfasser bleibt im Fokus", dd.afterKey === "train,night_sky,holidays" && dd.after.focus === "1");
+check("🇬🇧 ⠿ auf Englisch: „Drag to reorder“ + Ziehen klappt", de2.before.title === "Drag to reorder" && de2.before.hint.includes("drag") && de2.afterKey === "train,night_sky,holidays");
 check("keine JavaScript-Fehler", allErrs.length === 0);
 if (allErrs.length) console.log(allErrs.join("\n"));
-console.log(fails ? `\n${fails} Fehler (${JSON.stringify({ ...res, "lang-en": undefined, "lang-de": undefined })})` : "\nAlles ok 🎉");
+console.log(fails ? `\n${fails} Fehler (${JSON.stringify({ ...res, "lang-en": undefined, "lang-de": undefined, "drag-de": res["drag-de"], "drag-en": res["drag-en"] })})` : "\nAlles ok 🎉");
 process.exit(fails ? 1 : 0);

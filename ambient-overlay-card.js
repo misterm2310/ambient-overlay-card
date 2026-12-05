@@ -5,7 +5,7 @@
 
 // 🏷️ Versionsnummer: Wird sie erhöht und auf GitHub hochgeladen, legt
 // GitHub automatisch ein Release an (z. B. v1.0.9). Beta: "1.1.0-beta.1".
-const CARD_VERSION = "1.0.23-beta.9";
+const CARD_VERSION = "1.0.23-beta.10";
 
 /* ============================== CREDITS ============================== */
 // 🎩 Mister-M-Logo direkt in der Datei (die Karte ist nur eine einzige Datei,
@@ -6119,6 +6119,7 @@ const GROUP_TEXT = {
 // darunter die letzten Neuerungen, Neuestes oben, höchstens 15.
 // Neuerungen der laufenden Beta (nur sichtbar, wenn CARD_VERSION "-beta" enthält)
 const AOC_BETA_NEWS = [
+  "⠿ Effekte per Ziehen sortieren: In der Liste „Meine Effekte“ hat jede Zeile vorne einen ⠿-Anfasser. Daran ziehen = Reihenfolge ändern, am Handy genauso wie mit der Maus (am Rand scrollt die Liste mit). Am PC geht es auch per Tastatur: ⠿ anklicken, dann ↑ ↓. Die Knöpfe „↑ nach oben / ↓ nach unten“ im aufgeklappten Effekt sind dafür weg",
   "👢 Nikolaus-Stiefel nur noch am 6. Dezember selbst (vorher schon ab dem 5.)",
   "🇬🇧 Englisch: Steht Home Assistant nicht auf Deutsch, spricht der Editor jetzt Englisch: alle Schalter, ⓘ-Hilfen, Hinweise, Was ist neu und Credits. Mit deutschem Home Assistant bleibt alles wie gewohnt",
   "☃️ Schneedecke abschaltbar: Die Schneeschicht, die beim Schneien unten liegen bleibt, lässt sich jetzt im Editor bei den Wetter-Einstellungen ausschalten (oder per snow_accumulation: false). Wunsch aus der GitHub-Diskussion #2, danke!",
@@ -6323,6 +6324,14 @@ const EDITOR_CSS = `
   .fx-row .nm small.err { color: var(--error-color, #db4437); }
   .fx-row .chev { color: var(--secondary-text-color, #727272); font-size: 13px; width: 14px; text-align: center; transition: transform .2s; }
   .fx.open .fx-row .chev { transform: rotate(180deg); }
+  /* ⠿ Anfasser zum Ziehen - nur er blockiert das Scrollen (touch-action) */
+  .grip { flex: none; width: 26px; margin: -6px -8px -6px -4px; padding: 6px 0; text-align: center; font-size: 20px; line-height: 1;
+    color: var(--secondary-text-color, #727272); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; border-radius: 8px; }
+  .grip:focus-visible, .grip.kbd { outline: 2px solid var(--primary-color, #03a9f4); outline-offset: 1px; color: var(--primary-color, #03a9f4); }
+  .fx.dragging { position: relative; z-index: 5; background: var(--card-background-color, #fff); box-shadow: 0 6px 18px rgba(0,0,0,.28); }
+  .fx.dragging .grip { cursor: grabbing; color: var(--primary-color, #03a9f4); }
+  .fx.shift { transition: transform .15s ease; }
+  .griphint { font-size: 12px; color: var(--secondary-text-color, #727272); margin: 6px 6px 2px; }
   .en { display: flex; align-items: center; padding: 6px 2px; cursor: pointer; position: relative; }
   .fx-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
   .btn { background: none; border: 1px solid var(--outline-color, rgba(127,127,127,.6)); color: inherit; border-radius: 18px;
@@ -6767,8 +6776,9 @@ const AOC_EN = [
   ["läuft", "running"],
   ["wartet", "waiting"],
   ["für alle:", "for all:"],
-  ["↑ nach oben", "↑ move up"],
-  ["↓ nach unten", "↓ move down"],
+  ["Zum Verschieben ziehen", "Drag to reorder"],
+  ["⠿ Effekte per Ziehen sortieren: In der Liste „Meine Effekte“ hat jede Zeile vorne einen ⠿-Anfasser. Daran ziehen = Reihenfolge ändern, am Handy genauso wie mit der Maus (am Rand scrollt die Liste mit). Am PC geht es auch per Tastatur: ⠿ anklicken, dann ↑ ↓. Die Knöpfe „↑ nach oben / ↓ nach unten“ im aufgeklappten Effekt sind dafür weg", "⠿ Reorder effects by dragging: in the “My effects” list every row has a ⠿ handle at the front. Drag it = change the order, on the phone just like with the mouse (the list scrolls along at the edge). On a PC it also works with the keyboard: click ⠿, then ↑ ↓. The “↑ move up / ↓ move down” buttons inside an opened effect are gone instead"],
+  ["⠿ ziehen = Reihenfolge ändern · am PC: ⠿ anklicken, dann Pfeiltasten ↑ ↓", "⠿ drag = change order · on a PC: click ⠿, then arrow keys ↑ ↓"],
   ["⧉ kopieren", "⧉ copy"],
   ["🗑️ entfernen", "🗑️ remove"],
   ["Ja, entfernen", "Yes, remove"],
@@ -7621,8 +7631,6 @@ class AmbientOverlayCardEditor extends HTMLElement {
     const body = open ? `
       ${this._effectPanels(`e${i}`, true)}
       <div class="fx-actions">
-        <button type="button" class="btn" data-act="up" data-i="${i}" ${i === 0 ? "disabled" : ""}>↑ nach oben</button>
-        <button type="button" class="btn" data-act="down" data-i="${i}" ${i === n - 1 ? "disabled" : ""}>↓ nach unten</button>
         <button type="button" class="btn" data-act="dup" data-i="${i}">⧉ kopieren</button>
         ${ask
           ? `<button type="button" class="btn danger solid" data-act="delyes" data-i="${i}">Ja, entfernen</button><button type="button" class="btn" data-act="delno">Nein</button>`
@@ -7631,6 +7639,7 @@ class AmbientOverlayCardEditor extends HTMLElement {
     return `
       <div class="fx ${open ? "open" : ""} ${s.off ? "off" : ""}" data-fx="${i}">
         <div class="fx-row" data-act="entry" data-i="${i}">
+          ${n > 1 ? `<span class="grip" data-grip="${i}" tabindex="0" role="button" title="Zum Verschieben ziehen" aria-label="Zum Verschieben ziehen">⠿</span>` : ""}
           <span class="em">${tile[1]}</span>
           <span class="nm">${tile[3]}<small class="${dot === "err" ? "err" : ""}">${small}</small></span>
           <span class="dot ${dot}"></span>
@@ -7648,6 +7657,7 @@ class AmbientOverlayCardEditor extends HTMLElement {
     let body = effects.length
       ? effects.map((_, i) => this._entryRow(i)).join("")
       : `<div class="empty">Noch kein Effekt drin - tipp auf „＋ Effekt hinzufügen“.</div>`;
+    if (effects.length > 1) body += `<div class="griphint">⠿ ziehen = Reihenfolge ändern · am PC: ⠿ anklicken, dann Pfeiltasten ↑ ↓</div>`;
     const showAdd = this._addOpen || !effects.length;
     body += `<button type="button" class="addfx" data-act="add">${showAdd && effects.length ? "Abbrechen" : "＋ Effekt hinzufügen"}</button>`;
     if (showAdd) {
@@ -7709,6 +7719,7 @@ class AmbientOverlayCardEditor extends HTMLElement {
       el.addEventListener("input", (e) => this._onInput(e));
     });
     this._mountPickers();
+    this._wireGrips();
     this._updatePreview();
   }
 
@@ -7925,6 +7936,7 @@ class AmbientOverlayCardEditor extends HTMLElement {
       return;
     }
     if (el(".en")) return; // Schalter im Effekt - erledigt "change"
+    if (el(".grip")) return; // ⠿ Anfasser - erledigt das Ziehen/die Pfeiltasten
     if ((b = el("[data-act]"))) {
       const act = b.dataset.act, i = +b.dataset.i;
       if (act === "play") { this._playPreview(); return; }
@@ -7938,16 +7950,7 @@ class AmbientOverlayCardEditor extends HTMLElement {
       if (act === "add") { this._addOpen = !this._addOpen; this._render(); return; }
       if (act === "convert") { this._convertToList(); return; }
       const effects = this._config.effects.slice();
-      if (act === "up" || act === "down") {
-        const j = act === "up" ? i - 1 : i + 1;
-        if (j < 0 || j >= effects.length) return;
-        [effects[i], effects[j]] = [effects[j], effects[i]];
-        this._moveOpenKeys(i, j);
-        this._openEntry = j;
-        // Der verschobene Effekt bleibt unter dem Finger (die Liste rückt nach)
-        const row = this.shadowRoot.querySelector(`[data-fx="${i}"] .fx-row`);
-        if (row) this._anchor = { idx: -1, fxSel: `[data-fx="${j}"] .fx-row`, fxTop: row.getBoundingClientRect().top, t: Date.now() };
-      } else if (act === "dup") {
+      if (act === "dup") {
         effects.splice(i + 1, 0, JSON.parse(JSON.stringify(effects[i])));
         this._shiftOpenKeys(i + 1, +1);
         this._openEntry = i + 1;
@@ -7971,16 +7974,133 @@ class AmbientOverlayCardEditor extends HTMLElement {
     }
   }
 
-  // Auf-/Zugeklappt-Zustand wandert beim Verschieben mit
-  _moveOpenKeys(i, j) {
-    const a = {}, b = {};
+  // Auf-/Zugeklappt-Zustand wandert beim Verschieben mit (Effekt von
+  // Stelle "from" nach "to", alle dazwischen rücken eins weiter)
+  _moveOpenKeys(from, to) {
+    const map = (k) => (k === from ? to
+      : from < to && k > from && k <= to ? k - 1
+      : from > to && k >= to && k < from ? k + 1 : k);
+    const moved = {};
     for (const k of Object.keys(this._open)) {
-      if (k.startsWith(`e${i}:`)) a[k.slice(`e${i}:`.length)] = this._open[k];
-      if (k.startsWith(`e${j}:`)) b[k.slice(`e${j}:`.length)] = this._open[k];
+      const m = k.match(/^e(\d+):(.*)$/);
+      if (!m) continue;
+      moved[`e${map(+m[1])}:${m[2]}`] = this._open[k];
+      delete this._open[k];
     }
-    for (const k of Object.keys(this._open)) if (k.startsWith(`e${i}:`) || k.startsWith(`e${j}:`)) delete this._open[k];
-    for (const [k, v] of Object.entries(a)) this._open[`e${j}:${k}`] = v;
-    for (const [k, v] of Object.entries(b)) this._open[`e${i}:${k}`] = v;
+    Object.assign(this._open, moved);
+    if (this._openEntry !== null && this._openEntry !== undefined) this._openEntry = map(this._openEntry);
+  }
+
+  // Effekt von Stelle "from" nach "to" schieben und speichern
+  _moveEffect(from, to, focusGrip) {
+    const effects = this._config.effects.slice();
+    if (from === to || to < 0 || to >= effects.length) return;
+    const [it] = effects.splice(from, 1);
+    effects.splice(to, 0, it);
+    this._moveOpenKeys(from, to);
+    this._askDel = null;
+    this._anchor = null;
+    this._forgetPaths();
+    this._commit({ ...this._config, effects }, true);
+    if (focusGrip) {
+      const g = this.shadowRoot.querySelector(`[data-grip="${to}"]`);
+      if (g) { g.classList.add("kbd"); g.focus({ preventScroll: false }); }
+    }
+  }
+
+  // ⠿ Anfasser: Ziehen mit Finger/Maus (Pointer Events) und Pfeiltasten.
+  // Während des Ziehens wird NICHT neu gezeichnet - nur verschoben
+  // (transform). Erst beim Loslassen wird einmal gespeichert.
+  _wireGrips() {
+    this.shadowRoot.querySelectorAll("[data-grip]").forEach((g) => {
+      g.addEventListener("keydown", (e) => {
+        if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+        e.preventDefault();
+        e.stopPropagation();
+        const i = +g.dataset.grip;
+        this._moveEffect(i, e.key === "ArrowUp" ? i - 1 : i + 1, true);
+      });
+      g.addEventListener("blur", () => g.classList.remove("kbd"));
+      g.addEventListener("pointerdown", (e) => this._dragStart(e, g));
+    });
+  }
+
+  _dragStart(e, g) {
+    if (e.button !== undefined && e.button !== 0) return;
+    e.preventDefault(); // kein Markieren, kein Scrollen
+    g.focus({ preventScroll: true });
+    const from = +g.dataset.grip;
+    const items = [...this.shadowRoot.querySelectorAll(".fx[data-fx]")];
+    const me = items[from];
+    if (!me) return;
+    try { g.setPointerCapture(e.pointerId); } catch (_) { /* egal */ }
+    const scroller = this._scroller();
+    const scrollTop0 = scroller ? scroller.scrollTop : 0;
+    const rects = items.map((n) => n.getBoundingClientRect());
+    const startY = e.clientY;
+    const gap = items.length > 1 ? Math.max(0, rects[1].top - rects[0].bottom) : 0;
+    const step = rects[from].height + gap;
+    let y = startY, to = from, moved = false, raf = 0, ended = false;
+
+    const place = () => {
+      const scrolled = scroller ? scroller.scrollTop - scrollTop0 : 0;
+      const dy = y - startY + scrolled;
+      me.style.transform = `translateY(${dy}px)`;
+      // Wohin gehört die Mitte des gezogenen Effekts?
+      const mid = rects[from].top + rects[from].height / 2 + dy;
+      // Neuer Platz = so viele andere Effekte, wie mit ihrer Mitte darüber liegen
+      to = 0;
+      for (let k = 0; k < rects.length; k++) if (k !== from && mid > rects[k].top + rects[k].height / 2) to++;
+      items.forEach((n, k) => {
+        if (k === from) return;
+        let off = 0;
+        if (from < to && k > from && k <= to) off = -step;
+        if (from > to && k >= to && k < from) off = step;
+        n.style.transform = off ? `translateY(${off}px)` : "";
+      });
+    };
+    // Am Rand der Ansicht langsam weiterscrollen
+    const tick = () => {
+      raf = 0;
+      if (ended || !scroller) return;
+      const box = scroller === document.scrollingElement
+        ? { top: 0, bottom: window.innerHeight } : scroller.getBoundingClientRect();
+      const edge = 48;
+      let v = 0;
+      if (y < box.top + edge) v = -Math.ceil((box.top + edge - y) / 4);
+      else if (y > box.bottom - edge) v = Math.ceil((y - (box.bottom - edge)) / 4);
+      if (v) {
+        const before = scroller.scrollTop;
+        scroller.scrollTop = before + Math.max(-14, Math.min(14, v));
+        if (scroller.scrollTop !== before) place();
+        raf = requestAnimationFrame(tick);
+      }
+    };
+    const move = (ev) => {
+      y = ev.clientY;
+      if (!moved) {
+        if (Math.abs(y - startY) < 4) return;
+        moved = true;
+        me.classList.add("dragging");
+        items.forEach((n, k) => { if (k !== from) n.classList.add("shift"); });
+      }
+      ev.preventDefault();
+      place();
+      if (!raf) raf = requestAnimationFrame(tick);
+    };
+    const end = () => {
+      if (ended) return;
+      ended = true;
+      if (raf) cancelAnimationFrame(raf);
+      g.removeEventListener("pointermove", move);
+      g.removeEventListener("pointerup", end);
+      g.removeEventListener("pointercancel", end);
+      items.forEach((n) => { n.style.transform = ""; n.classList.remove("shift", "dragging"); });
+      if (moved && to !== from) this._moveEffect(from, to, false);
+    };
+    g.addEventListener("pointermove", move);
+    g.addEventListener("pointerup", end);
+    g.addEventListener("pointercancel", end);
   }
 
   // Einfügen (delta +1) oder Löschen (delta -1) an Stelle "from"
