@@ -5,7 +5,7 @@
 
 // 🏷️ Versionsnummer: Wird sie erhöht und auf GitHub hochgeladen, legt
 // GitHub automatisch ein Release an (z. B. v1.0.9). Beta: "1.1.0-beta.1".
-const CARD_VERSION = "1.0.23-beta.10";
+const CARD_VERSION = "1.0.23";
 
 /* ============================== CREDITS ============================== */
 // 🎩 Mister-M-Logo direkt in der Datei (die Karte ist nur eine einzige Datei,
@@ -6118,21 +6118,14 @@ const GROUP_TEXT = {
 // 🆕 "Was ist neu" im Editor: oben der orange Beta-Kasten (nur bei -beta),
 // darunter die letzten Neuerungen, Neuestes oben, höchstens 15.
 // Neuerungen der laufenden Beta (nur sichtbar, wenn CARD_VERSION "-beta" enthält)
-const AOC_BETA_NEWS = [
-  "⠿ Effekte per Ziehen sortieren: In der Liste „Meine Effekte“ hat jede Zeile vorne einen ⠿-Anfasser. Daran ziehen = Reihenfolge ändern, am Handy genauso wie mit der Maus (am Rand scrollt die Liste mit). Am PC geht es auch per Tastatur: ⠿ anklicken, dann ↑ ↓. Die Knöpfe „↑ nach oben / ↓ nach unten“ im aufgeklappten Effekt sind dafür weg",
-  "👢 Nikolaus-Stiefel nur noch am 6. Dezember selbst (vorher schon ab dem 5.)",
-  "🇬🇧 Englisch: Steht Home Assistant nicht auf Deutsch, spricht der Editor jetzt Englisch: alle Schalter, ⓘ-Hilfen, Hinweise, Was ist neu und Credits. Mit deutschem Home Assistant bleibt alles wie gewohnt",
-  "☃️ Schneedecke abschaltbar: Die Schneeschicht, die beim Schneien unten liegen bleibt, lässt sich jetzt im Editor bei den Wetter-Einstellungen ausschalten (oder per snow_accumulation: false). Wunsch aus der GitHub-Diskussion #2, danke!",
-  "🧪 Automatischer Browser-Test: Bei jedem Hochladen prüft GitHub jetzt in einem echten Browser, ob die Karte ohne Fehler lädt und Regen, Schnee, Zug, Feiertage und Editor erscheinen. Erst dann gibt es ein Release",
-  "🐶 Wachhund (Dependabot) meldet einmal im Monat veraltete GitHub-Bausteine",
-  "🙈 Beispiel-Namen im Code neutral (Anna, Ben)",
-  "🎄 Countdown-Waggon am Zug: Solange der Weihnachts-Schalter an ist, fährt ein kleines Schild mit, auf dem nur die Zahl der Tage bis Heiligabend steht, mit rot-blau blinkender Lichterkette rundherum (am 24.12. ein goldener Stern). Im Editor beim Zug abschaltbar",
-  "🕯️ Adventskranz etwas größer: 85 Pixel breit",
-  "🕯️ Adventskranz kleiner (so groß wie Eule, Mond und Sonne) und ohne runden Lichtschein hinter den Flammen",
-  "🎄 Adventskranz neu gezeichnet: glänzende rote Kerzen mit großem, weichem Lichtschein, dichtes Tannengrün, Zapfen, goldene und rote Kugeln, Zimtstangen und große Schleife. Die Kerzen brennen von Advent zu Advent sichtbar runter. Der Kranz steht ganz rechts in der Ecke",
-  "🕯️ Neu bei 🎉 Feiertage: Adventskranz unten rechts. Nur am 1., 2., 3. und 4. Advent-Sonntag, mit 1, 2, 3 oder 4 brennenden Kerzen, ganz ohne Sensor. Im Editor einzeln abschaltbar",
-];
+const AOC_BETA_NEWS = [];
 const AOC_NEWS = [
+  ["1.0.23", "⠿ Effekte per Ziehen sortieren (Finger, Maus oder Tastatur), die ↑ ↓-Knöpfe sind weg"],
+  ["1.0.23", "🇬🇧 Editor auf Englisch, wenn Home Assistant nicht auf Deutsch steht"],
+  ["1.0.23", "☃️ Schneedecke am Boden abschaltbar (snow_accumulation), Wunsch aus GitHub-Diskussion #2"],
+  ["1.0.23", "🎄 Countdown-Waggon am Zug: Tage bis Heiligabend mit rot-blauer Lichterkette (nur bei Weihnachts-Schalter an)"],
+  ["1.0.23", "🕯️ Adventskranz an den 4 Advent-Sonntagen mit 1 – 4 Kerzen, die runterbrennen, ganz ohne Sensor; 👢 Nikolaus-Stiefel nur noch am 6.12."],
+  ["1.0.23", "🧪 Automatischer Browser-Test vor jedem Release, 🐶 Dependabot meldet veraltete GitHub-Bausteine"],
   ["1.0.22", "🌕 Supermond wird etwas größer, 🔴 bei einer Mondfinsternis färbt sich der Mond rötlich (total: kupferrot), alles aus dem Datum berechnet"],
   ["1.0.22", "⭐ Stern-Knopf bei den Credits: öffnet nur die GitHub-Seite der Karte, nichts wird gezählt"],
   ["1.0.22", "🎉 Jetzt offiziell in HACS (ab Home Assistant 2026.11: Marketplace), einfach über die Suche finden"],
@@ -6602,6 +6595,12 @@ const AOC_EN = [
   ["🕯️ Neu bei 🎉 Feiertage: Adventskranz unten rechts. Nur am 1., 2., 3. und 4. Advent-Sonntag, mit 1, 2, 3 oder 4 brennenden Kerzen, ganz ohne Sensor. Im Editor einzeln abschaltbar", "🕯️ New in 🎉 Holidays: Advent wreath at the bottom right. Only on the 1st, 2nd, 3rd and 4th Sunday of Advent, with 1, 2, 3 or 4 burning candles, no sensor needed. Can be switched off individually in the editor"],
   ["🌕 Supermond wird etwas größer, 🔴 bei einer Mondfinsternis färbt sich der Mond rötlich (total: kupferrot), alles aus dem Datum berechnet", "🌕 Supermoon gets a bit bigger, 🔴 during a lunar eclipse the moon turns reddish (total: copper red), all calculated from the date"],
   ["⭐ Stern-Knopf bei den Credits: öffnet nur die GitHub-Seite der Karte, nichts wird gezählt", "⭐ Star button in the credits: only opens the card's GitHub page, nothing is counted"],
+  ["⠿ Effekte per Ziehen sortieren (Finger, Maus oder Tastatur), die ↑ ↓-Knöpfe sind weg", "⠿ Sort effects by dragging (finger, mouse or keyboard), the ↑ ↓ buttons are gone"],
+  ["🇬🇧 Editor auf Englisch, wenn Home Assistant nicht auf Deutsch steht", "🇬🇧 Editor in English when Home Assistant is not set to German"],
+  ["☃️ Schneedecke am Boden abschaltbar (snow_accumulation), Wunsch aus GitHub-Diskussion #2", "☃️ Snow layer on the ground can be switched off (snow_accumulation), request from GitHub discussion #2"],
+  ["🎄 Countdown-Waggon am Zug: Tage bis Heiligabend mit rot-blauer Lichterkette (nur bei Weihnachts-Schalter an)", "🎄 Countdown wagon on the train: days until Christmas Eve with red-blue fairy lights (only while the Christmas switch is on)"],
+  ["🕯️ Adventskranz an den 4 Advent-Sonntagen mit 1 – 4 Kerzen, die runterbrennen, ganz ohne Sensor; 👢 Nikolaus-Stiefel nur noch am 6.12.", "🕯️ Advent wreath on the 4 Advent Sundays with 1 – 4 candles that burn down, no sensor needed; 👢 St. Nicholas boots only on Dec 6"],
+  ["🧪 Automatischer Browser-Test vor jedem Release, 🐶 Dependabot meldet veraltete GitHub-Bausteine", "🧪 Automatic browser test before every release, 🐶 Dependabot reports outdated GitHub building blocks"],
   ["🎉 Jetzt offiziell in HACS (ab Home Assistant 2026.11: Marketplace), einfach über die Suche finden", "🎉 Now official in HACS (from Home Assistant 2026.11: Marketplace), just find it via search"],
   ["🔒 Sicherheit: Namen aus Home Assistant (z. B. vom Müll-Kalender) werden im Editor sicher angezeigt. 🎨 Die Farbwahl ist weg, Farben passen sich jetzt immer automatisch an Hell/Dunkel an (alte color-Angaben werden ignoriert)", "🔒 Security: names from Home Assistant (e.g. from the waste calendar) are shown safely in the editor. 🎨 The colour picker is gone, colours now always adapt automatically to light/dark (old color settings are ignored)"],
   ["⚡ Weniger Last bei gleicher Optik, gut für schwache Geräte wie den Fire TV", "⚡ Less load with the same look, good for weak devices like the Fire TV"],
