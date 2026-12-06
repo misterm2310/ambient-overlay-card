@@ -87,9 +87,52 @@ const widthIn = (page, sel) => page.evaluate((sel) => {
 for (const size of ["small", "medium", "large"]) {
   const { page, errs } = await cardPage({ event: "holidays", holiday_size: size }, "sunny", { now: new Date("2026-12-06T12:00:00") });
   res[`kranz-${size}`] = await widthIn(page, ".advent .wreath");
-  res[`stiefel-${size}`] = await widthIn(page, ".boot.right");
+  res[`stiefel-${size}`] = await widthIn(page, ".boot");
   if (OUT) await page.screenshot({ path: `${OUT}/groesse-${size}.png` });
   allErrs.push(...errs.map((e) => `groesse-${size}: ${e}`));
+  await page.close();
+}
+
+// 📐 Ecke: Kranz + Stiefel wandern in die gewählte Ecke; belegte Ecke (Eule) = unten rechts
+const rectIn = (page, sel) => page.evaluate((sel) => {
+  let r = null;
+  const walk = (x) => { const el = x.querySelector(sel); if (el && !r) { const b = el.getBoundingClientRect(); r = { x: Math.round(b.x), y: Math.round(b.y), r: Math.round(b.right), b: Math.round(b.bottom) }; } x.querySelectorAll("*").forEach((y) => y.shadowRoot && walk(y.shadowRoot)); };
+  walk(document); return r;
+}, sel);
+for (const [name, config] of [["oben-links", { event: "holidays", holiday_corner: "top_left" }],
+  ["unten-links", { event: "holidays", holiday_corner: "bottom_left" }],
+  ["eule-belegt", { effects: [{ event: "owl_birdhouse" }, { event: "holidays", holiday_corner: "top_left" }] }]]) {
+  const { page, errs } = await cardPage(config, "sunny", { now: new Date("2026-12-06T12:00:00") });
+  res[`ecke-${name}`] = { kranz: await rectIn(page, ".advent .wreath"), boots: await page.evaluate(() => {
+    const out = []; const walk = (x) => { x.querySelectorAll(".boot").forEach((el) => { const b = el.getBoundingClientRect(); out.push(Math.round(b.x)); }); x.querySelectorAll("*").forEach((y) => y.shadowRoot && walk(y.shadowRoot)); };
+    walk(document); return out; }) };
+  if (OUT) await page.screenshot({ path: `${OUT}/ecke-${name}.png` });
+  allErrs.push(...errs.map((e) => `ecke-${name}: ${e}`));
+  await page.close();
+}
+// 📐 Editor: belegte Ecken werden gar nicht angeboten
+{
+  const page = await browser.newPage({ viewport: { width: 600, height: 900 } });
+  const errs = []; page.on("pageerror", (e) => errs.push(String(e)));
+  await page.setContent(`<!doctype html><html><body></body></html>`);
+  await page.addScriptTag({ content: card });
+  res.eckenEditor = await page.evaluate(async () => {
+    const ed = await customElements.get("ambient-overlay-card").getConfigElement();
+    ed.hass = { states: {}, themes: {}, language: "de" };
+    const vals = () => [...ed.shadowRoot.querySelectorAll('[data-seg="holiday_corner"]')].map((b) => b.dataset.val).sort().join(",");
+    ed.setConfig({ event: "holidays" });
+    document.body.appendChild(ed);
+    await new Promise((r) => setTimeout(r, 400));
+    const alone = vals();
+    ed.setConfig({ effects: [{ event: "weather_auto" }, { event: "owl_birdhouse" }, { event: "holidays" }] });
+    await new Promise((r) => setTimeout(r, 300));
+    // Feiertage-Eintrag öffnen (dritter Effekt)
+    const row = ed.shadowRoot.querySelector('[data-act="entry"][data-i="2"]');
+    row?.click();
+    await new Promise((r) => setTimeout(r, 300));
+    return { alone, both: vals() };
+  });
+  allErrs.push(...errs.map((e) => `ecken-editor: ${e}`));
   await page.close();
 }
 
@@ -197,7 +240,13 @@ check("👢 Nikolaus-Stiefel am 6.12. da", res.nikolaus === 2);
 check("👢 Nikolaus-Stiefel am 5.12. noch nicht da", res["nikolaus-vortag"] === 0);
 check("📏 Adventskranz klein < mittel (85 px) < groß", res["kranz-small"] < res["kranz-medium"] && res["kranz-medium"] === 85 && res["kranz-large"] > res["kranz-medium"]);
 check("📏 Stiefel wachsen mit der Größe mit", res["stiefel-small"] < res["stiefel-medium"] && res["stiefel-medium"] < res["stiefel-large"]);
-check("📏 Editor Feiertage: Größe klein/mittel/groß (DE + EN)", res["lang-de"].includes("Größe der Symbole unten") && res["lang-de"].endsWith("\n3") && res["lang-en"].includes("Size of the symbols at the bottom") && res["lang-en"].includes("Small") && res["lang-en"].endsWith("\n3"));
+check("📏 Editor Feiertage: Größe klein/mittel/groß (DE + EN)", res["lang-de"].includes("Größe der Feiertags-Symbole") && res["lang-de"].endsWith("\n3") && res["lang-en"].includes("Size of the holiday symbols") && res["lang-en"].includes("Small") && res["lang-en"].endsWith("\n3"));
+const ek = res["ecke-oben-links"], eu = res["ecke-unten-links"], eb = res["ecke-eule-belegt"];
+check("📐 Ecke oben links: Kranz oben links, Stiefel daneben", ek.kranz && ek.kranz.x <= 2 && ek.kranz.y <= 2 && ek.boots.every((x) => x < 300));
+check("📐 Ecke unten links: Kranz unten links, beide Stiefel links", eu.kranz && eu.kranz.x <= 2 && eu.kranz.b >= 595 && eu.boots.every((x) => x < 300));
+check("📐 Eule läuft: oben links belegt → Kranz bleibt unten rechts", eb.kranz && eb.kranz.r >= 998 && eb.kranz.b >= 595);
+check("📐 Editor: alle 4 Ecken ohne Sonne/Eule", res.eckenEditor.alone === "bottom_left,bottom_right,top_left,top_right");
+check("📐 Editor: mit Wetter + Eule nur die unteren Ecken", res.eckenEditor.both === "bottom_left,bottom_right");
 check("🛠️ Editor öffnet mit Effekt-Kacheln", res.editor.tiles > 0 && res.editor.text > 0);
 check("🇬🇧 Editor auf Englisch (Settings, Appearance, Snow layer)", ["Settings", "Appearance", "Snow layer", "Weather missing!"].every((w) => res["lang-en"].includes(w)) && !/Einstellungen|Aussehen|Schneedecke|Wetter fehlt/.test(res["lang-en"]));
 check("🇩🇪 Editor auf Deutsch bleibt deutsch", ["Einstellungen", "Aussehen", "Schneedecke"].every((w) => res["lang-de"].includes(w)));

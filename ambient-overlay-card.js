@@ -5,7 +5,7 @@
 
 // 🏷️ Versionsnummer: Wird sie erhöht und auf GitHub hochgeladen, legt
 // GitHub automatisch ein Release an (z. B. v1.0.9). Beta: "1.1.0-beta.1".
-const CARD_VERSION = "1.0.24-beta.1";
+const CARD_VERSION = "1.0.24-beta.2";
 
 /* ============================== CREDITS ============================== */
 // 🎩 Mister-M-Logo direkt in der Datei (die Karte ist nur eine einzige Datei,
@@ -4425,6 +4425,25 @@ function holidaySize(cfg) {
   return HOLIDAY_SIZE[cfg?.holiday_size] || 1;
 }
 
+// 📐 Ecke für Adventskranz und Nikolaus-Stiefel. Unten rechts = wie bisher
+// (Kranz rechts, je ein Stiefel in den beiden unteren Ecken). Jede andere
+// Ecke: Kranz und beide Stiefel stehen zusammen in dieser Ecke.
+// Oben rechts ist belegt, solange die Wetter-Automatik läuft (Sonne/Mond),
+// oben links, solange Eule & Vogelhaus läuft. Belegte Ecken gibt's im Editor
+// gar nicht erst zur Auswahl, und beim Zeichnen gilt dann unten rechts.
+const HOLIDAY_CORNERS = ["bottom_right", "bottom_left", "top_right", "top_left"];
+function blockedHolidayCorners(entries) {
+  const on = (ev) => (entries || []).some((e) => e && e.event === ev && e.enabled !== false);
+  const b = [];
+  if (on("weather_auto")) b.push("top_right");
+  if (on("owl_birdhouse")) b.push("top_left");
+  return b;
+}
+function holidayCorner(cfg) {
+  const c = HOLIDAY_CORNERS.includes(cfg?.holiday_corner) ? cfg.holiday_corner : "bottom_right";
+  return (cfg?._blockedCorners || []).includes(c) ? "bottom_right" : c;
+}
+
 function layerOpacity(cfg) {
   return (cfg.opacity_preset || "medium") === "high" ? 1 : getOpacityValue(cfg.opacity_preset || "medium");
 }
@@ -4566,23 +4585,35 @@ function bootSvg(id) {
 }
 
 function renderBoots(cfg, hass, hostEl) {
-  // Fällt Nikolaus auf einen Advent-Sonntag, steht rechts der Adventskranz:
-  // dann rückt der rechte Stiefel nach links neben den Kranz
+  // Fällt Nikolaus auf einen Advent-Sonntag, steht in der Ecke der
+  // Adventskranz: dann rücken die Stiefel neben den Kranz
   const date = cfg._now instanceof Date ? cfg._now : new Date();
   const advent = cfg.holiday_advent !== false && adventNumber(date) > 0;
   const sz = holidaySize(cfg);
+  const corner = holidayCorner(cfg);
+  const [v, h] = corner.split("_"); // z. B. "bottom", "right"
+  const bw = Math.round(72 * sz), bh = Math.round(86 * sz);
+  const nextToWreath = advent ? Math.round(85 * sz) + 8 : 12; // Abstand von der Ecke in px
   const stars = { low: 4, medium: 6, high: 10 }[cfg.count_preset || "medium"] || 6;
   const glints = getCachedRandomSet("boot-glints", 10, () => ({
     x: Math.random() * 12 + 2, b: Math.random() * 14 + 14, dur: Math.random() * 2 + 2.4, off: Math.random() * 10, s: Math.random() * 6 + 9,
   }));
+  // Unten rechts (wie bisher): je ein Stiefel unten links und unten rechts.
+  // Andere Ecke: beide Stiefel nebeneinander in dieser Ecke, Spitze nach außen.
+  const split = corner === "bottom_right";
+  const flipAll = h === "left";
+  const boot = (i, pos, flip) => `<div class="boot" style="${pos};animation-delay:${clockDelay(7, i * 3.5)}s">${flip ? `<div class="flip">${bootSvg(`aoc-boot-${i}`)}</div>` : bootSvg(`aoc-boot-${i}`)}</div>`;
+  const boots = split
+    ? boot(0, "left:1vw", true) + boot(1, `right:${advent ? `${nextToWreath}px` : "1vw"}`, false)
+    : boot(0, `${h}:${nextToWreath}px`, flipAll) + boot(1, `${h}:${nextToWreath + bw + 4}px`, flipAll);
+  const glintSide = (i) => split ? (i % 2 ? "right" : "left") : h;
+  const glintX = (g) => split ? `${g.x.toFixed(1)}vw` : `calc(${nextToWreath}px + ${(g.x * 0.6).toFixed(1)}vw)`;
   const html = `
-    <div class="boot left" style="animation-delay:${clockDelay(7, 0)}s"><div class="flip">${bootSvg("aoc-boot-l")}</div></div>
-    <div class="boot right" style="animation-delay:${clockDelay(7, 3.5)}s">${bootSvg("aoc-boot-r")}</div>
-    ${glints.slice(0, stars).map((g, i) => `<div class="bt-glint" style="${i % 2 ? "right" : "left"}:${g.x.toFixed(1)}vw;bottom:${g.b.toFixed(1)}vh;width:${g.s.toFixed(0)}px;height:${g.s.toFixed(0)}px;animation-duration:${g.dur.toFixed(1)}s;animation-delay:${clockDelay(g.dur, g.off)}s"></div>`).join("")}`;
+    ${boots}
+    ${glints.slice(0, stars).map((g, i) => `<div class="bt-glint" style="${glintSide(i)}:${glintX(g)};${v}:${g.b.toFixed(1)}vh;width:${g.s.toFixed(0)}px;height:${g.s.toFixed(0)}px;animation-duration:${g.dur.toFixed(1)}s;animation-delay:${clockDelay(g.dur, g.off)}s"></div>`).join("")}`;
   const css = `
     ${overlayBaseCss("boots", `z-index:9998; opacity:${layerOpacity(cfg)};`)}
-    .boot { position:absolute; bottom:0.5vh; width:${Math.round(72 * sz)}px; height:${Math.round(86 * sz)}px; transform-origin:bottom center; animation:bt-wiggle 7s ease-in-out infinite; }
-    .boot.left { left:1vw; } .boot.right { right:${advent ? `${Math.round(85 * sz) + 8}px` : "1vw"}; }
+    .boot { position:absolute; ${v}:0.5vh; width:${bw}px; height:${bh}px; transform-origin:bottom center; animation:bt-wiggle 7s ease-in-out infinite; }
     .boot .flip { width:100%; height:100%; transform:scaleX(-1); }
     @keyframes bt-wiggle { 0%,82%,100% { transform:rotate(0); } 85% { transform:rotate(-4deg); } 88% { transform:rotate(3deg); } 91% { transform:rotate(-2deg); } 94% { transform:rotate(0); } }
     .bt-glint { position:absolute; background:#ffe48a;
@@ -4710,7 +4741,7 @@ function renderAdvent(cfg, hass, hostEl) {
   }
   const css = `
     ${overlayBaseCss("advent", `z-index:9998; opacity:${layerOpacity(cfg)};`)}
-    .advent .wreath { position:absolute; bottom:0; right:0; width:${ww}px; height:${Math.round(ww * VH / VW)}px; }
+    .advent .wreath { position:absolute; ${holidayCorner(cfg).replace("_", ":0; ")}:0; width:${ww}px; height:${Math.round(ww * VH / VW)}px; }
     .advent .wreath > svg { display:block; }
     .advent .adv-flame { position:absolute; width:10%; height:16%; transform:translate(-50%, -100%); transform-origin:50% 100%;
       animation:adv-flicker 1.7s ease-in-out infinite; }
@@ -5165,6 +5196,7 @@ const EFFECT_DEFAULTS = {
   holiday_valentin: true,
   holiday_easter: true,
   holiday_size: "medium",
+  holiday_corner: "bottom_right",
   santa_sensor: "",
   dinner_sensor: "",
   person_entities: "",
@@ -5991,6 +6023,9 @@ class AmbientOverlayCard extends HTMLElement {
         cfgForRender = { ...layerCfg, _wx: wxLayer };
       } else if (base === "frost") {
         cfgForRender = { ...layerCfg, _frostLevel: frostLevel(layerCfg, this._hass) };
+      } else if (base === "advent" || base === "boots") {
+        // 📐 Belegte Ecken (Sonne/Mond, Eule) kennt nur die Karte selbst
+        cfgForRender = { ...layerCfg, _blockedCorners: blockedHolidayCorners(this._listMode ? this._entries : [this._config]) };
       } else if (base === "night_sky") {
         // Der Wunschstern steckt im Sammel-Effekt "Nachthimmel" - die
         // zufällige Position muss also unter DIESEM Namen durchgereicht
@@ -6132,6 +6167,7 @@ const GROUP_TEXT = {
 // darunter die letzten Neuerungen, Neuestes oben, höchstens 15.
 // Neuerungen der laufenden Beta (nur sichtbar, wenn CARD_VERSION "-beta" enthält)
 const AOC_BETA_NEWS = [
+  "📐 Ecke für Adventskranz und Nikolaus-Stiefel wählbar: Bei 🎉 Feiertage → 🎨 Aussehen unten links, unten rechts (wie bisher), oben links oder oben rechts. Oben rechts gibt's nur ohne 🌦️ Wetter-Automatik (da wohnen Sonne und Mond), oben links nur ohne 🦉 Eule & Vogelhaus. Wunsch aus der GitHub-Diskussion #4, danke!",
   "📏 Größe der Feiertags-Symbole: Bei 🎉 Feiertage → 🎨 Aussehen lässt sich jetzt Klein, Mittel oder Groß wählen (Adventskranz, Nikolaus-Stiefel, Kürbisse, Ostereier und Osterhase). Klein verdeckt weniger vom Dashboard. Wunsch aus der GitHub-Diskussion #4, danke!",
   "🐶 GitHub-Baustein actions/setup-node auf Version 7 aktualisiert (Dependabot), nur für die automatischen Tests",
 ];
@@ -6396,8 +6432,15 @@ const EDITOR_CSS = `
 // 🇬🇧 Übersetzungen [Deutsch, Englisch] - genutzt von T() und TH() (oben bei
 // SPRACHE). Ganze Sätze und Satzteile; längere Treffer gehen vor kürzeren.
 const AOC_EN = [
-  ["📏 Größe der Symbole unten", "📏 Size of the symbols at the bottom"],
-  ["Wie groß Adventskranz, Nikolaus-Stiefel, Kürbisse, Ostereier und Osterhase unten am Rand sind. Mittel = wie bisher. Klein = verdeckt weniger von deinem Dashboard.", "How big the Advent wreath, St. Nicholas boots, pumpkins, Easter eggs and Easter bunny at the bottom edge are. Medium = as before. Small = covers less of your dashboard."],
+  ["📐 Ecke für Kranz und Stiefel", "📐 Corner for wreath and boots"],
+  ["In welcher Ecke Adventskranz und Nikolaus-Stiefel stehen. Unten rechts = wie bisher (ein Stiefel in jeder unteren Ecke). Jede andere Ecke: Kranz und beide Stiefel stehen zusammen dort. Kürbisse, Ostereier und Osterhase bleiben unten am Rand.", "Which corner the Advent wreath and St. Nicholas boots stand in. Bottom right = as before (one boot in each bottom corner). Any other corner: wreath and both boots stand there together. Pumpkins, Easter eggs and Easter bunny stay at the bottom edge."],
+  ["↙ Unten links", "↙ Bottom left"],
+  ["↘ Unten rechts", "↘ Bottom right"],
+  ["↖ Oben links", "↖ Top left"],
+  ["↗ Oben rechts", "↗ Top right"],
+  ["📐 Ecke für Adventskranz und Nikolaus-Stiefel wählbar: Bei 🎉 Feiertage → 🎨 Aussehen unten links, unten rechts (wie bisher), oben links oder oben rechts. Oben rechts gibt's nur ohne 🌦️ Wetter-Automatik (da wohnen Sonne und Mond), oben links nur ohne 🦉 Eule & Vogelhaus. Wunsch aus der GitHub-Diskussion #4, danke!", "📐 Choose the corner for the Advent wreath and St. Nicholas boots: under 🎉 Holidays → 🎨 Appearance bottom left, bottom right (as before), top left or top right. Top right only without 🌦️ Weather automation (that's where sun and moon live), top left only without 🦉 Owl & birdhouse. Request from GitHub discussion #4, thank you!"],
+  ["📏 Größe der Feiertags-Symbole", "📏 Size of the holiday symbols"],
+  ["Wie groß Adventskranz, Nikolaus-Stiefel, Kürbisse, Ostereier und Osterhase sind. Mittel = wie bisher. Klein = verdeckt weniger von deinem Dashboard.", "How big the Advent wreath, St. Nicholas boots, pumpkins, Easter eggs and Easter bunny are. Medium = as before. Small = covers less of your dashboard."],
   ["Klein", "Small"],
   ["Groß", "Large"],
   ["📏 Größe der Feiertags-Symbole: Bei 🎉 Feiertage → 🎨 Aussehen lässt sich jetzt Klein, Mittel oder Groß wählen (Adventskranz, Nikolaus-Stiefel, Kürbisse, Ostereier und Osterhase). Klein verdeckt weniger vom Dashboard. Wunsch aus der GitHub-Diskussion #4, danke!", "📏 Size of the holiday symbols: under 🎉 Holidays → 🎨 Appearance you can now choose Small, Medium or Large (Advent wreath, St. Nicholas boots, pumpkins, Easter eggs and Easter bunny). Small covers less of the dashboard. Request from GitHub discussion #4, thank you!"],
@@ -7231,12 +7274,20 @@ class AmbientOverlayCardEditor extends HTMLElement {
           + this._seg(scope, "opacity_preset", [["low", "Zart"], ["medium", "Dezent"], ["high", "Kräftig"]], c.opacity_preset || "medium");
         sum.push(opLabels[c.opacity_preset || "medium"]);
       }
-      // 📏 Feiertage: Größe der Symbole unten (Kranz, Stiefel, Kürbisse, Ostern)
+      // 📏 Feiertage: Größe der Symbole (Kranz, Stiefel, Kürbisse, Ostern)
       if (ev === "holidays") {
         const sizeLabels = { small: "Klein", medium: "Mittel", large: "Groß" };
-        body += this._label("📏 Größe der Symbole unten", `${scope}:holiday_size`, "Wie groß Adventskranz, Nikolaus-Stiefel, Kürbisse, Ostereier und Osterhase unten am Rand sind. Mittel = wie bisher. Klein = verdeckt weniger von deinem Dashboard.")
+        body += this._label("📏 Größe der Feiertags-Symbole", `${scope}:holiday_size`, "Wie groß Adventskranz, Nikolaus-Stiefel, Kürbisse, Ostereier und Osterhase sind. Mittel = wie bisher. Klein = verdeckt weniger von deinem Dashboard.")
           + this._seg(scope, "holiday_size", [["small", "Klein"], ["medium", "Mittel"], ["large", "Groß"]], HOLIDAY_SIZE[c.holiday_size] ? c.holiday_size : "medium");
         sum.push(sizeLabels[HOLIDAY_SIZE[c.holiday_size] ? c.holiday_size : "medium"]);
+        // 📐 Ecke: belegte Ecken (Sonne/Mond, Eule) werden gar nicht angeboten
+        const blocked = blockedHolidayCorners(Array.isArray(this._config?.effects) ? this._config.effects : [this._config]);
+        const corners = [["bottom_left", "↙ Unten links"], ["bottom_right", "↘ Unten rechts"], ["top_left", "↖ Oben links"], ["top_right", "↗ Oben rechts"]]
+          .filter(([k]) => !blocked.includes(k));
+        const cur = holidayCorner({ ...c, _blockedCorners: blocked });
+        body += this._label("📐 Ecke für Kranz und Stiefel", `${scope}:holiday_corner`, "In welcher Ecke Adventskranz und Nikolaus-Stiefel stehen. Unten rechts = wie bisher (ein Stiefel in jeder unteren Ecke). Jede andere Ecke: Kranz und beide Stiefel stehen zusammen dort. Kürbisse, Ostereier und Osterhase bleiben unten am Rand.")
+          + this._seg(scope, "holiday_corner", corners, cur);
+        if (cur !== "bottom_right") sum.push(corners.find(([k]) => k === cur)[1]);
       }
       html += this._panel(pid("aussehen"), "🎨", "Aussehen", escapeHtml(sum.join(" · ")), body, false, sub);
     }
