@@ -93,7 +93,7 @@ for (const size of ["small", "medium", "large"]) {
   await page.close();
 }
 
-// 📐 Ecke: Kranz + Stiefel wandern in die gewählte Ecke; belegte Ecke (Eule) = unten rechts
+// 📐 Ecke: nur der Kranz wandert, Stiefel bleiben unten links/rechts; belegte Ecke (Eule) = unten rechts
 const rectIn = (page, sel) => page.evaluate((sel) => {
   let r = null;
   const walk = (x) => { const el = x.querySelector(sel); if (el && !r) { const b = el.getBoundingClientRect(); r = { x: Math.round(b.x), y: Math.round(b.y), r: Math.round(b.right), b: Math.round(b.bottom) }; } x.querySelectorAll("*").forEach((y) => y.shadowRoot && walk(y.shadowRoot)); };
@@ -242,8 +242,8 @@ check("📏 Adventskranz klein < mittel (85 px) < groß", res["kranz-small"] < r
 check("📏 Stiefel wachsen mit der Größe mit", res["stiefel-small"] < res["stiefel-medium"] && res["stiefel-medium"] < res["stiefel-large"]);
 check("📏 Editor Feiertage: Größe klein/mittel/groß (DE + EN)", res["lang-de"].includes("Größe der Feiertags-Symbole") && res["lang-de"].endsWith("\n3") && res["lang-en"].includes("Size of the holiday symbols") && res["lang-en"].includes("Small") && res["lang-en"].endsWith("\n3"));
 const ek = res["ecke-oben-links"], eu = res["ecke-unten-links"], eb = res["ecke-eule-belegt"];
-check("📐 Ecke oben links: Kranz oben links, Stiefel daneben", ek.kranz && ek.kranz.x <= 2 && ek.kranz.y <= 2 && ek.boots.every((x) => x < 300));
-check("📐 Ecke unten links: Kranz unten links, beide Stiefel links", eu.kranz && eu.kranz.x <= 2 && eu.kranz.b >= 595 && eu.boots.every((x) => x < 300));
+check("📐 Ecke oben links: Kranz oben links, Stiefel bleiben unten links + rechts", ek.kranz && ek.kranz.x <= 2 && ek.kranz.y <= 2 && ek.boots.length === 2 && Math.min(...ek.boots) < 30 && Math.max(...ek.boots) > 800);
+check("📐 Ecke unten links: Kranz unten links, linker Stiefel rückt daneben, rechter bleibt rechts", eu.kranz && eu.kranz.x <= 2 && eu.kranz.b >= 595 && eu.boots.length === 2 && Math.min(...eu.boots) >= 85 && Math.min(...eu.boots) < 120 && Math.max(...eu.boots) > 800);
 check("📐 Eule läuft: oben links belegt → Kranz bleibt unten rechts", eb.kranz && eb.kranz.r >= 998 && eb.kranz.b >= 595);
 check("📐 Editor: alle 4 Ecken ohne Sonne/Eule", res.eckenEditor.alone === "bottom_left,bottom_right,top_left,top_right");
 check("📐 Editor: mit Wetter + Eule nur die unteren Ecken", res.eckenEditor.both === "bottom_left,bottom_right");
