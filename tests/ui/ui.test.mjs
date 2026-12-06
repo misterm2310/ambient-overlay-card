@@ -78,6 +78,20 @@ await run("advent", { event: "holidays" }, "sunny", ".advent", { now: new Date("
 await run("advent-montag", { event: "holidays" }, "sunny", ".advent", { now: new Date("2026-11-30T12:00:00") });
 await run("nikolaus", { event: "holidays" }, "sunny", ".boot", { now: new Date("2026-12-06T12:00:00") });
 await run("nikolaus-vortag", { event: "holidays" }, "sunny", ".boot", { now: new Date("2026-12-05T12:00:00") });
+// 📏 Größe der Feiertags-Symbole: Breite vom Adventskranz bei klein / mittel / groß
+const widthIn = (page, sel) => page.evaluate((sel) => {
+  let w = 0;
+  const walk = (r) => { const el = r.querySelector(sel); if (el && !w) w = el.getBoundingClientRect().width; r.querySelectorAll("*").forEach((x) => x.shadowRoot && walk(x.shadowRoot)); };
+  walk(document); return Math.round(w);
+}, sel);
+for (const size of ["small", "medium", "large"]) {
+  const { page, errs } = await cardPage({ event: "holidays", holiday_size: size }, "sunny", { now: new Date("2026-12-06T12:00:00") });
+  res[`kranz-${size}`] = await widthIn(page, ".advent .wreath");
+  res[`stiefel-${size}`] = await widthIn(page, ".boot.right");
+  if (OUT) await page.screenshot({ path: `${OUT}/groesse-${size}.png` });
+  allErrs.push(...errs.map((e) => `groesse-${size}: ${e}`));
+  await page.close();
+}
 
 // 🛠️ Editor öffnet und zeigt die Effekt-Kacheln
 {
@@ -153,7 +167,13 @@ for (const lang of ["en", "de"]) {
     ed.setConfig({ event: "weather_auto" });
     document.body.appendChild(ed);
     await new Promise((r) => setTimeout(r, 500));
-    return ed.shadowRoot.textContent;
+    const weather = ed.shadowRoot.textContent;
+    // 📏 Feiertage: Aussehen aufklappen, Größen-Wahl muss da sein
+    ed.setConfig({ event: "holidays" });
+    await new Promise((r) => setTimeout(r, 300));
+    [...ed.shadowRoot.querySelectorAll("[data-toggle]")].filter((b) => /Aussehen|Appearance/.test(b.textContent)).forEach((b) => b.click());
+    await new Promise((r) => setTimeout(r, 300));
+    return weather + "\n" + ed.shadowRoot.textContent + "\n" + ed.shadowRoot.querySelectorAll('[data-seg="holiday_size"]').length;
   }, lang);
   if (OUT) await page.screenshot({ path: `${OUT}/editor-${lang}.png`, fullPage: true });
   allErrs.push(...errs.map((e) => `editor-${lang}: ${e}`));
@@ -175,6 +195,9 @@ check("🕯️ Adventskranz am 1. Advent da", res.advent > 0);
 check("🕯️ Adventskranz am Montag danach wieder weg", res["advent-montag"] === 0);
 check("👢 Nikolaus-Stiefel am 6.12. da", res.nikolaus === 2);
 check("👢 Nikolaus-Stiefel am 5.12. noch nicht da", res["nikolaus-vortag"] === 0);
+check("📏 Adventskranz klein < mittel (85 px) < groß", res["kranz-small"] < res["kranz-medium"] && res["kranz-medium"] === 85 && res["kranz-large"] > res["kranz-medium"]);
+check("📏 Stiefel wachsen mit der Größe mit", res["stiefel-small"] < res["stiefel-medium"] && res["stiefel-medium"] < res["stiefel-large"]);
+check("📏 Editor Feiertage: Größe klein/mittel/groß (DE + EN)", res["lang-de"].includes("Größe der Symbole unten") && res["lang-de"].endsWith("\n3") && res["lang-en"].includes("Size of the symbols at the bottom") && res["lang-en"].includes("Small") && res["lang-en"].endsWith("\n3"));
 check("🛠️ Editor öffnet mit Effekt-Kacheln", res.editor.tiles > 0 && res.editor.text > 0);
 check("🇬🇧 Editor auf Englisch (Settings, Appearance, Snow layer)", ["Settings", "Appearance", "Snow layer", "Weather missing!"].every((w) => res["lang-en"].includes(w)) && !/Einstellungen|Aussehen|Schneedecke|Wetter fehlt/.test(res["lang-en"]));
 check("🇩🇪 Editor auf Deutsch bleibt deutsch", ["Einstellungen", "Aussehen", "Schneedecke"].every((w) => res["lang-de"].includes(w)));

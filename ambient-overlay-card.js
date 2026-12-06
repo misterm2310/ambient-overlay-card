@@ -5,7 +5,7 @@
 
 // 🏷️ Versionsnummer: Wird sie erhöht und auf GitHub hochgeladen, legt
 // GitHub automatisch ein Release an (z. B. v1.0.9). Beta: "1.1.0-beta.1".
-const CARD_VERSION = "1.0.23";
+const CARD_VERSION = "1.0.24-beta.1";
 
 /* ============================== CREDITS ============================== */
 // 🎩 Mister-M-Logo direkt in der Datei (die Karte ist nur eine einzige Datei,
@@ -3436,7 +3436,8 @@ function pumpkinSvg(face = true) {
 
 function renderPumpkins(cfg, hass, hostEl, finalOpacity) {
   const count = { low: 3, medium: 5, high: 7 }[cfg.count_preset || "medium"] || 5;
-  const spots = PUMPKIN_SPOTS.slice(0, count);
+  const sz = holidaySize(cfg);
+  const spots = PUMPKIN_SPOTS.slice(0, count).map((p) => ({ ...p, size: Math.round(p.size * sz) }));
   const css = `
     .pumpkin-container {
       position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
@@ -4416,6 +4417,14 @@ function clockDelay(dur, off) {
   return (-((Date.now() / 1000 + off) % dur)).toFixed(2);
 }
 
+// 📏 Größe der Feiertags-Symbole unten (Adventskranz, Stiefel, Kürbisse,
+// Ostereier und Hase): klein / mittel / groß. Mittel = wie bisher.
+// Nur ein Faktor für die Pixel-Maße, kostet also keine zusätzliche Last.
+const HOLIDAY_SIZE = { small: 0.7, medium: 1, large: 1.4 };
+function holidaySize(cfg) {
+  return HOLIDAY_SIZE[cfg?.holiday_size] || 1;
+}
+
 function layerOpacity(cfg) {
   return (cfg.opacity_preset || "medium") === "high" ? 1 : getOpacityValue(cfg.opacity_preset || "medium");
 }
@@ -4561,6 +4570,7 @@ function renderBoots(cfg, hass, hostEl) {
   // dann rückt der rechte Stiefel nach links neben den Kranz
   const date = cfg._now instanceof Date ? cfg._now : new Date();
   const advent = cfg.holiday_advent !== false && adventNumber(date) > 0;
+  const sz = holidaySize(cfg);
   const stars = { low: 4, medium: 6, high: 10 }[cfg.count_preset || "medium"] || 6;
   const glints = getCachedRandomSet("boot-glints", 10, () => ({
     x: Math.random() * 12 + 2, b: Math.random() * 14 + 14, dur: Math.random() * 2 + 2.4, off: Math.random() * 10, s: Math.random() * 6 + 9,
@@ -4571,8 +4581,8 @@ function renderBoots(cfg, hass, hostEl) {
     ${glints.slice(0, stars).map((g, i) => `<div class="bt-glint" style="${i % 2 ? "right" : "left"}:${g.x.toFixed(1)}vw;bottom:${g.b.toFixed(1)}vh;width:${g.s.toFixed(0)}px;height:${g.s.toFixed(0)}px;animation-duration:${g.dur.toFixed(1)}s;animation-delay:${clockDelay(g.dur, g.off)}s"></div>`).join("")}`;
   const css = `
     ${overlayBaseCss("boots", `z-index:9998; opacity:${layerOpacity(cfg)};`)}
-    .boot { position:absolute; bottom:0.5vh; width:72px; height:86px; transform-origin:bottom center; animation:bt-wiggle 7s ease-in-out infinite; }
-    .boot.left { left:1vw; } .boot.right { right:${advent ? "93px" : "1vw"}; }
+    .boot { position:absolute; bottom:0.5vh; width:${Math.round(72 * sz)}px; height:${Math.round(86 * sz)}px; transform-origin:bottom center; animation:bt-wiggle 7s ease-in-out infinite; }
+    .boot.left { left:1vw; } .boot.right { right:${advent ? `${Math.round(85 * sz) + 8}px` : "1vw"}; }
     .boot .flip { width:100%; height:100%; transform:scaleX(-1); }
     @keyframes bt-wiggle { 0%,82%,100% { transform:rotate(0); } 85% { transform:rotate(-4deg); } 88% { transform:rotate(3deg); } 91% { transform:rotate(-2deg); } 94% { transform:rotate(0); } }
     .bt-glint { position:absolute; background:#ffe48a;
@@ -4687,6 +4697,7 @@ function renderAdvent(cfg, hass, hostEl) {
   const date = cfg._now instanceof Date ? cfg._now : new Date();
   const n = adventNumber(date) || 1;
   const [VW, VH] = ADVENT_VB;
+  const ww = Math.round(85 * holidaySize(cfg)); // Kranz-Breite (mittel = 85 px)
   // Flammen als eigene Ebenen über dem festen Kranz-Bild (so groß wie Eule,
   // Mond und Sonne: 85 px breit, ohne Lichtschein)
   let lights = "";
@@ -4699,7 +4710,7 @@ function renderAdvent(cfg, hass, hostEl) {
   }
   const css = `
     ${overlayBaseCss("advent", `z-index:9998; opacity:${layerOpacity(cfg)};`)}
-    .advent .wreath { position:absolute; bottom:0; right:0; width:85px; height:${Math.round(85 * VH / VW)}px; }
+    .advent .wreath { position:absolute; bottom:0; right:0; width:${ww}px; height:${Math.round(ww * VH / VW)}px; }
     .advent .wreath > svg { display:block; }
     .advent .adv-flame { position:absolute; width:10%; height:16%; transform:translate(-50%, -100%); transform-origin:50% 100%;
       animation:adv-flicker 1.7s ease-in-out infinite; }
@@ -4782,6 +4793,7 @@ function renderEaster(cfg, hass, hostEl) {
     }
     return p;
   })[0];
+  const sz = holidaySize(cfg);
   const EGG_COLORS = [["#ff8fab", "#fff"], ["#7bdff2", "#f6f7d7"], ["#ffd166", "#ef476f"], ["#b8f2a8", "#5a7d2a"], ["#cdb4db", "#fff"], ["#f4a261", "#2a9d8f"]];
   const eggs = getCachedRandomSet("easter-eggs", 9, () => ({ jit: Math.random() * 4 - 2, rot: Math.floor(Math.random() * 28 - 14) }));
   const eggHtml = eggs.slice(0, eggCount).map((e, i) => {
@@ -4799,8 +4811,8 @@ function renderEaster(cfg, hass, hostEl) {
   const css = `
     ${overlayBaseCss("easter", `z-index:9998; opacity:${layerOpacity(cfg)};`)}
     .easter .grass { position:absolute; left:0; bottom:0; width:100%; height:3.2vh; min-height:18px; }
-    .easter .egg { position:absolute; bottom:max(1.6vh, 10px); width:18px; height:24px; border-radius:50% 50% 50% 50% / 60% 60% 40% 40%; }
-    .easter .hare { position:absolute; bottom:1vh; left:0; width:58px; height:58px; transform:translateX(-80px);
+    .easter .egg { position:absolute; bottom:max(1.6vh, 10px); width:${Math.round(18 * sz)}px; height:${Math.round(24 * sz)}px; border-radius:50% 50% 50% 50% / 60% 60% 40% 40%; }
+    .easter .hare { position:absolute; bottom:1vh; left:0; width:${Math.round(58 * sz)}px; height:${Math.round(58 * sz)}px; transform:translateX(-80px);
       animation:ea-run ${interval}s linear infinite; animation-delay:${delay}s; will-change:transform; }
     @keyframes ea-run { 0% { transform:translateX(-80px); } ${pct}% { transform:translateX(calc(100vw + 20px)); } 100% { transform:translateX(calc(100vw + 20px)); } }
     .easter .hop { width:100%; height:100%; transform-origin:bottom center; animation:ea-hop .55s ease-in-out infinite; }
@@ -5152,6 +5164,7 @@ const EFFECT_DEFAULTS = {
   holiday_silvester: true,
   holiday_valentin: true,
   holiday_easter: true,
+  holiday_size: "medium",
   santa_sensor: "",
   dinner_sensor: "",
   person_entities: "",
@@ -6118,7 +6131,10 @@ const GROUP_TEXT = {
 // 🆕 "Was ist neu" im Editor: oben der orange Beta-Kasten (nur bei -beta),
 // darunter die letzten Neuerungen, Neuestes oben, höchstens 15.
 // Neuerungen der laufenden Beta (nur sichtbar, wenn CARD_VERSION "-beta" enthält)
-const AOC_BETA_NEWS = [];
+const AOC_BETA_NEWS = [
+  "📏 Größe der Feiertags-Symbole: Bei 🎉 Feiertage → 🎨 Aussehen lässt sich jetzt Klein, Mittel oder Groß wählen (Adventskranz, Nikolaus-Stiefel, Kürbisse, Ostereier und Osterhase). Klein verdeckt weniger vom Dashboard. Wunsch aus der GitHub-Diskussion #4, danke!",
+  "🐶 GitHub-Baustein actions/setup-node auf Version 7 aktualisiert (Dependabot), nur für die automatischen Tests",
+];
 const AOC_NEWS = [
   ["1.0.23", "⠿ Effekte per Ziehen sortieren (Finger, Maus oder Tastatur), die ↑ ↓-Knöpfe sind weg"],
   ["1.0.23", "🇬🇧 Editor auf Englisch, wenn Home Assistant nicht auf Deutsch steht"],
@@ -6380,6 +6396,12 @@ const EDITOR_CSS = `
 // 🇬🇧 Übersetzungen [Deutsch, Englisch] - genutzt von T() und TH() (oben bei
 // SPRACHE). Ganze Sätze und Satzteile; längere Treffer gehen vor kürzeren.
 const AOC_EN = [
+  ["📏 Größe der Symbole unten", "📏 Size of the symbols at the bottom"],
+  ["Wie groß Adventskranz, Nikolaus-Stiefel, Kürbisse, Ostereier und Osterhase unten am Rand sind. Mittel = wie bisher. Klein = verdeckt weniger von deinem Dashboard.", "How big the Advent wreath, St. Nicholas boots, pumpkins, Easter eggs and Easter bunny at the bottom edge are. Medium = as before. Small = covers less of your dashboard."],
+  ["Klein", "Small"],
+  ["Groß", "Large"],
+  ["📏 Größe der Feiertags-Symbole: Bei 🎉 Feiertage → 🎨 Aussehen lässt sich jetzt Klein, Mittel oder Groß wählen (Adventskranz, Nikolaus-Stiefel, Kürbisse, Ostereier und Osterhase). Klein verdeckt weniger vom Dashboard. Wunsch aus der GitHub-Diskussion #4, danke!", "📏 Size of the holiday symbols: under 🎉 Holidays → 🎨 Appearance you can now choose Small, Medium or Large (Advent wreath, St. Nicholas boots, pumpkins, Easter eggs and Easter bunny). Small covers less of the dashboard. Request from GitHub discussion #4, thank you!"],
+  ["🐶 GitHub-Baustein actions/setup-node auf Version 7 aktualisiert (Dependabot), nur für die automatischen Tests", "🐶 GitHub building block actions/setup-node updated to version 7 (Dependabot), only for the automatic tests"],
   // kurze Wörter: nur wenn sie ganz allein stehen (siehe aocEnBuild)
   ["An", "On"],
   ["an", "on"],
@@ -7208,6 +7230,13 @@ class AmbientOverlayCardEditor extends HTMLElement {
         body += this._label("Deckkraft", `${scope}:opacity`, "Zart = 30 %, Dezent = 60 %, Kräftig = 100 % (dann wird jeder Effekt spürbar kräftiger).")
           + this._seg(scope, "opacity_preset", [["low", "Zart"], ["medium", "Dezent"], ["high", "Kräftig"]], c.opacity_preset || "medium");
         sum.push(opLabels[c.opacity_preset || "medium"]);
+      }
+      // 📏 Feiertage: Größe der Symbole unten (Kranz, Stiefel, Kürbisse, Ostern)
+      if (ev === "holidays") {
+        const sizeLabels = { small: "Klein", medium: "Mittel", large: "Groß" };
+        body += this._label("📏 Größe der Symbole unten", `${scope}:holiday_size`, "Wie groß Adventskranz, Nikolaus-Stiefel, Kürbisse, Ostereier und Osterhase unten am Rand sind. Mittel = wie bisher. Klein = verdeckt weniger von deinem Dashboard.")
+          + this._seg(scope, "holiday_size", [["small", "Klein"], ["medium", "Mittel"], ["large", "Groß"]], HOLIDAY_SIZE[c.holiday_size] ? c.holiday_size : "medium");
+        sum.push(sizeLabels[HOLIDAY_SIZE[c.holiday_size] ? c.holiday_size : "medium"]);
       }
       html += this._panel(pid("aussehen"), "🎨", "Aussehen", escapeHtml(sum.join(" · ")), body, false, sub);
     }
