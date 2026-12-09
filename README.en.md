@@ -46,7 +46,7 @@ One click opens it right in your Home Assistant: [![Open in HACS](https://my.hom
 | Feature | How it works |
 |---|---|
 | 🌦️ **Weather automation** | The card watches your `weather.*` entity and shows the matching effect by itself: rain, snow, hail, lightning, fog, storm, clouds, stars or sun. With “snowy-rainy” you get snow **and** rain at once, with “lightning-rainy” lightning **and** rain. |
-| 🌙 **Moon with real moon phase** | Appears top right as soon as the sun is down – also together with rain or snow. The phase is calculated from the date, no sensor needed. 🌕 On a supermoon (full moon very close to Earth) it gets a bit bigger, during a 🔴 lunar eclipse it turns reddish (total: copper red). During the day, on “sunny”, the ☀️ sun sits there instead. Switch off: `moon: false` or in the editor in the weather settings. |
+| 🌙 **Moon with real moon phase** | Appears top right as soon as the sun is down – also together with rain or snow. The phase is calculated from the date, no sensor needed. 🌕 On a supermoon (full moon very close to Earth) it gets a bit bigger, during a 🔴 lunar eclipse it turns reddish (total: copper red). During the day, on “sunny”, the ☀️ sun sits there instead. Switch off: `moon: false` or `sun: false`, or in the editor in the weather settings. |
 | 🚂 **Steam train** | Drives along the bottom: blue engine with tender, steam and a “TOOT”, behind it ONE orange passenger coach, everything else rides on flat wagons. Four flat wagons with everyday cargo – switchable to 🎅 Christmas or 🍽️ dinner. Very rarely the steam turns into a heart. At night (after sunset) it runs with 🔦 lights: a light beam in front of the engine, a warmly glowing cab and passenger coach, brighter tail lights. |
 | 🛤️ **Track** | A continuous track across the whole screen that the steam train and the high-speed train run on. |
 | ✨ **Light outline** | All dark train parts (wheels, frames, roofs, chimney, couplings), the track and the level crossing have a thin light outline, so they stay visible on dark backgrounds. |
@@ -389,6 +389,7 @@ leaf_colors:
 | `rain_puddles` | `true` | Weather automation: 🫧 splashes on the ground when it rains |
 | `dew` | `true` | Weather automation: 🌫️ morning dew (mornings, from 85 % humidity) |
 | `moon` | `true` | Weather automation: 🌙 moon at the top right at night on/off |
+| `sun` | `true` | Weather automation: ☀️ sun during the day on “sunny” on/off (dew, frost etc. keep running) |
 | `snow_accumulation` | `true` | ☃️ Snow layer at the bottom while it snows on/off (weather automation and effect `snow`) |
 | `lightning_entity` | – | Weather automation: ⚡ "Lightning distance" sensor of the Blitzortung integration. Set = flashes only for a nearby storm. Unavailable = `weather_entity` decides |
 | `lightning_km` | `15` | How close a strike has to be (km) |
@@ -400,7 +401,7 @@ leaf_colors:
 | `season_spring` / `season_summer` / `season_autumn` / `season_winter` | `true` | Seasons on/off one by one |
 | `holiday_halloween` / `holiday_martini` / `holiday_advent` / `holiday_nikolaus` / `holiday_christmas` / `holiday_silvester` / `holiday_valentin` / `holiday_easter` | `true` | Holidays on/off one by one |
 | `holiday_size` | `medium` | 📏 Size of the holiday symbols at the bottom (Advent wreath, St. Nicholas boots, pumpkins, Easter eggs, Easter bunny): `small`, `medium` (as before), `large`. In the editor under 🎨 Appearance |
-| `holiday_corner` | `bottom_right` | 📐 Corner for the Advent wreath: `bottom_right` (as before), `bottom_left`, `top_left`, `top_right`. The St. Nicholas boots always stay bottom left and right (if the wreath is at the bottom, the boot on its side moves next to it). `top_right` only works without the weather automation (sun/moon), `top_left` only without owl & birdhouse, otherwise bottom right applies. In the editor under 🎨 Appearance |
+| `holiday_corner` | `bottom_right` | 📐 Corner for the Advent wreath: `bottom_right` (as before), `bottom_left`, `top_left`, `top_right`. The St. Nicholas boots always stay bottom left and right (if the wreath is at the bottom, the boot on its side moves next to it). `top_right` only works without the weather automation or if sun and moon are both off there, `top_left` only without owl & birdhouse, otherwise bottom right applies. In the editor under 🎨 Appearance |
 | `santa_sensor` | – | Switch (`input_boolean`/`binary_sensor`/`switch`): on = Christmas cargo on the train, Santa flies in the holidays, Christmas look for owl & birdhouse |
 | `dinner_sensor` | – | Switch: on = dinner cargo on the train (Christmas wins) |
 | `crossing` | `on` | Train: 🚦 level crossing in the middle of the screen (`off` = hidden) |

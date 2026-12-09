@@ -44,7 +44,7 @@ Ein Klick öffnet es direkt in deinem Home Assistant: [![In HACS öffnen](https:
 | Funktion | So klappt's |
 |---|---|
 | 🌦️ **Wetter-Automatik** | Die Karte schaut auf deine `weather.*`-Entity und zeigt selbst das Passende: Regen, Schnee, Hagel, Blitz, Nebel, Sturm, Wolken, Sterne oder Sonne. Bei „Schneeregen“ laufen Schnee **und** Regen gleichzeitig, bei „Gewitter mit Regen“ Blitz **und** Regen. |
-| 🌙 **Mond mit echter Mondphase** | Erscheint oben rechts, sobald die Sonne weg ist – auch zusammen mit Regen oder Schnee. Die Phase wird aus dem Datum berechnet, ganz ohne Sensor. 🌕 Beim Supermond (Vollmond ganz nah an der Erde) wird er etwas größer, bei einer 🔴 Mondfinsternis rötlich (total: kupferrot). Tagsüber sitzt dort bei „sonnig“ die ☀️ Sonne. Abschalten: `moon: false` oder im Editor bei den Wetter-Einstellungen. |
+| 🌙 **Mond mit echter Mondphase** | Erscheint oben rechts, sobald die Sonne weg ist – auch zusammen mit Regen oder Schnee. Die Phase wird aus dem Datum berechnet, ganz ohne Sensor. 🌕 Beim Supermond (Vollmond ganz nah an der Erde) wird er etwas größer, bei einer 🔴 Mondfinsternis rötlich (total: kupferrot). Tagsüber sitzt dort bei „sonnig“ die ☀️ Sonne. Abschalten: `moon: false` bzw. `sun: false` oder im Editor bei den Wetter-Einstellungen. |
 | 🚂 **Dampflok** | Fährt unten durchs Bild: blaue Lok mit Tender, Dampf und „TUUT“, dahinter EIN oranger Personenwagen, alles andere fährt auf Flachwagen. Vier Flachwagen mit Alltags-Ladung – per Schalter auf 🎅 Weihnachten oder 🍽️ Abendessen umstellbar. Ganz selten wird der Dampf zum Herz. Nachts (Sonne untergegangen) fährt er mit 🔦 Licht: Lichtkegel vor der Lok, warm leuchtendes Führerhaus und Personenwagen, hellere Schlusslichter. |
 | 🛤️ **Gleis** | Ein durchgehendes Gleis quer über den ganzen Bildschirm, auf dem Dampflok und Schnellzug fahren. |
 | ✨ **Heller Rand** | Alle dunklen Teile vom Zug (Räder, Rahmen, Dächer, Schornstein, Kupplungen), das Gleis und der Bahnübergang haben einen feinen hellen Rand. So sieht man alles auch auf dunklem Hintergrund. |
@@ -387,6 +387,7 @@ leaf_colors:
 | `rain_puddles` | `true` | Wetter-Automatik: 🫧 Spritzer am Boden bei Regen |
 | `dew` | `true` | Wetter-Automatik: 🌫️ Morgentau (morgens, ab 85 % Luftfeuchtigkeit) |
 | `moon` | `true` | Wetter-Automatik: 🌙 Mond nachts oben rechts an/aus |
+| `sun` | `true` | Wetter-Automatik: ☀️ Sonne tagsüber bei „sonnig“ an/aus (Morgentau, Frost usw. laufen weiter) |
 | `snow_accumulation` | `true` | ☃️ Schneedecke unten beim Schneien an/aus (Wetter-Automatik und Effekt `snow`) |
 | `lightning_entity` | – | Wetter-Automatik: ⚡ Sensor „Lightning distance“ der Integration Blitzortung. Gesetzt = Blitz nur bei nahem Gewitter. Nicht verfügbar = `weather_entity` entscheidet |
 | `lightning_km` | `15` | Wie nah ein Blitz sein muss (km) |
@@ -398,7 +399,7 @@ leaf_colors:
 | `season_spring` / `season_summer` / `season_autumn` / `season_winter` | `true` | Jahreszeiten einzeln an/aus |
 | `holiday_halloween` / `holiday_martini` / `holiday_advent` / `holiday_nikolaus` / `holiday_christmas` / `holiday_silvester` / `holiday_valentin` / `holiday_easter` | `true` | Feiertage einzeln an/aus |
 | `holiday_size` | `medium` | 📏 Größe der Feiertags-Symbole unten (Adventskranz, Nikolaus-Stiefel, Kürbisse, Ostereier, Osterhase): `small` (klein), `medium` (wie bisher), `large` (groß). Im Editor unter 🎨 Aussehen |
-| `holiday_corner` | `bottom_right` | 📐 Ecke für den Adventskranz: `bottom_right` (wie bisher), `bottom_left`, `top_left`, `top_right`. Die Nikolaus-Stiefel bleiben immer unten links und rechts (steht der Kranz unten, rückt der Stiefel auf seiner Seite daneben). `top_right` geht nur ohne Wetter-Automatik (Sonne/Mond), `top_left` nur ohne Eule & Vogelhaus, sonst gilt unten rechts. Im Editor unter 🎨 Aussehen |
+| `holiday_corner` | `bottom_right` | 📐 Ecke für den Adventskranz: `bottom_right` (wie bisher), `bottom_left`, `top_left`, `top_right`. Die Nikolaus-Stiefel bleiben immer unten links und rechts (steht der Kranz unten, rückt der Stiefel auf seiner Seite daneben). `top_right` geht nur ohne Wetter-Automatik oder wenn dort Sonne und Mond beide aus sind, `top_left` nur ohne Eule & Vogelhaus, sonst gilt unten rechts. Im Editor unter 🎨 Aussehen |
 | `santa_sensor` | – | Schalter (`input_boolean`/`binary_sensor`/`switch`): an = Weihnachts-Ladung im Zug, bei den Feiertagen fliegt der Weihnachtsmann, bei Eule & Vogelhäuschen der Weihnachts-Look |
 | `dinner_sensor` | – | Schalter: an = Abendessen-Ladung im Zug (Weihnachten hat Vorrang) |
 | `crossing` | `on` | Zug: 🚦 Bahnübergang mitten im Bild (`off` = aus) |

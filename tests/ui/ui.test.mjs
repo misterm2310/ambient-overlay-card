@@ -71,6 +71,9 @@ await run("schnee", { event: "weather_auto", weather_entity: "weather.home" }, "
 const snowNow = new Date("2026-12-04T12:00:00");
 await run("schneedecke", { event: "weather_auto", weather_entity: "weather.home" }, "snowy", ".snow-accumulation", { now: snowNow, advance: 120000 });
 await run("schneedecke-aus", { event: "weather_auto", weather_entity: "weather.home", snow_accumulation: false }, "snowy", ".snow-accumulation", { now: snowNow, advance: 120000 });
+// ☀️ Sonne bei „sonnig“, außer sie ist abgeschaltet (sun: false, Issue #5)
+await run("sonne", { event: "weather_auto", weather_entity: "weather.home" }, "sunny", ".sun-container");
+await run("sonne-aus", { event: "weather_auto", weather_entity: "weather.home", sun: false }, "sunny", ".sun-container");
 // 🌙 Mond nachts, außer er ist abgeschaltet (moon: false, Issue #5)
 await run("mond", { event: "weather_auto", weather_entity: "weather.home" }, "rainy", ".moon-container", { sun: "below_horizon" });
 await run("mond-aus", { event: "weather_auto", weather_entity: "weather.home", moon: false }, "rainy", ".moon-container", { sun: "below_horizon" });
@@ -104,7 +107,9 @@ const rectIn = (page, sel) => page.evaluate((sel) => {
 }, sel);
 for (const [name, config] of [["oben-links", { event: "holidays", holiday_corner: "top_left" }],
   ["unten-links", { event: "holidays", holiday_corner: "bottom_left" }],
-  ["eule-belegt", { effects: [{ event: "owl_birdhouse" }, { event: "holidays", holiday_corner: "top_left" }] }]]) {
+  ["eule-belegt", { effects: [{ event: "owl_birdhouse" }, { event: "holidays", holiday_corner: "top_left" }] }],
+  ["wetter-belegt", { effects: [{ event: "weather_auto", weather_entity: "weather.home" }, { event: "holidays", holiday_corner: "top_right" }] }],
+  ["wetter-frei", { effects: [{ event: "weather_auto", weather_entity: "weather.home", sun: false, moon: false }, { event: "holidays", holiday_corner: "top_right" }] }]]) {
   const { page, errs } = await cardPage(config, "sunny", { now: new Date("2026-12-06T12:00:00") });
   res[`ecke-${name}`] = { kranz: await rectIn(page, ".advent .wreath"), boots: await page.evaluate(() => {
     const out = []; const walk = (x) => { x.querySelectorAll(".boot").forEach((el) => { const b = el.getBoundingClientRect(); out.push(Math.round(b.x)); }); x.querySelectorAll("*").forEach((y) => y.shadowRoot && walk(y.shadowRoot)); };
@@ -133,7 +138,13 @@ for (const [name, config] of [["oben-links", { event: "holidays", holiday_corner
     const row = ed.shadowRoot.querySelector('[data-act="entry"][data-i="2"]');
     row?.click();
     await new Promise((r) => setTimeout(r, 300));
-    return { alone, both: vals() };
+    const both = vals();
+    // ☀️🌙 Sonne + Mond aus: oben rechts wird frei
+    ed.setConfig({ effects: [{ event: "weather_auto", sun: false, moon: false }, { event: "holidays" }] });
+    await new Promise((r) => setTimeout(r, 300));
+    ed.shadowRoot.querySelector('[data-act="entry"][data-i="1"]')?.click();
+    await new Promise((r) => setTimeout(r, 300));
+    return { alone, both, skyOff: vals() };
   });
   allErrs.push(...errs.map((e) => `ecken-editor: ${e}`));
   await page.close();
@@ -250,10 +261,16 @@ const ek = res["ecke-oben-links"], eu = res["ecke-unten-links"], eb = res["ecke-
 check("📐 Ecke oben links: Kranz oben links, Stiefel bleiben unten links + rechts", ek.kranz && ek.kranz.x <= 2 && ek.kranz.y <= 2 && ek.boots.length === 2 && Math.min(...ek.boots) < 30 && Math.max(...ek.boots) > 800);
 check("📐 Ecke unten links: Kranz unten links, linker Stiefel rückt daneben, rechter bleibt rechts", eu.kranz && eu.kranz.x <= 2 && eu.kranz.b >= 595 && eu.boots.length === 2 && Math.min(...eu.boots) >= 85 && Math.min(...eu.boots) < 120 && Math.max(...eu.boots) > 800);
 check("📐 Eule läuft: oben links belegt → Kranz bleibt unten rechts", eb.kranz && eb.kranz.r >= 998 && eb.kranz.b >= 595);
+const wb = res["ecke-wetter-belegt"], wf = res["ecke-wetter-frei"];
+check("📐 Wetter mit Sonne/Mond: oben rechts belegt → Kranz bleibt unten rechts", wb.kranz && wb.kranz.r >= 998 && wb.kranz.b >= 595);
+check("☀️🌙 Sonne + Mond aus: Kranz darf nach oben rechts", wf.kranz && wf.kranz.r >= 998 && wf.kranz.y <= 2);
 check("📐 Editor: alle 4 Ecken ohne Sonne/Eule", res.eckenEditor.alone === "bottom_left,bottom_right,top_left,top_right");
 check("📐 Editor: mit Wetter + Eule nur die unteren Ecken", res.eckenEditor.both === "bottom_left,bottom_right");
+check("☀️🌙 Editor: Sonne + Mond aus → oben rechts frei", res.eckenEditor.skyOff === "bottom_left,bottom_right,top_left,top_right");
+check("☀️ Sonne bei sonnig da", res.sonne > 0);
+check("☀️ Sonne aus: keine Sonne", res["sonne-aus"] === 0);
 check("🛠️ Editor öffnet mit Effekt-Kacheln", res.editor.tiles > 0 && res.editor.text > 0);
-check("🇬🇧 Editor auf Englisch (Settings, Appearance, Snow layer)", ["Settings", "Appearance", "Snow layer", "Moon", "Weather missing!"].every((w) => res["lang-en"].includes(w)) && !/Einstellungen|Aussehen|Schneedecke|Wetter fehlt/.test(res["lang-en"]));
+check("🇬🇧 Editor auf Englisch (Settings, Appearance, Snow layer)", ["Settings", "Appearance", "Snow layer", "Moon", "Sun", "Weather missing!"].every((w) => res["lang-en"].includes(w)) && !/Einstellungen|Aussehen|Schneedecke|Wetter fehlt/.test(res["lang-en"]));
 check("🇩🇪 Editor auf Deutsch bleibt deutsch", ["Einstellungen", "Aussehen", "Schneedecke"].every((w) => res["lang-de"].includes(w)));
 const dd = res["drag-de"], de2 = res["drag-en"];
 check("⠿ Anfasser an jedem Effekt, keine ↑↓-Knöpfe mehr", dd.before.grips === 3 && !dd.before.updown && dd.before.title === "Zum Verschieben ziehen" && dd.before.hint.includes("ziehen"));

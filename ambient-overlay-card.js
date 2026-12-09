@@ -5,7 +5,7 @@
 
 // 🏷️ Versionsnummer: Wird sie erhöht und auf GitHub hochgeladen, legt
 // GitHub automatisch ein Release an (z. B. v1.0.9). Beta: "1.1.0-beta.1".
-const CARD_VERSION = "1.0.24-beta.4";
+const CARD_VERSION = "1.0.24-beta.5";
 
 /* ============================== CREDITS ============================== */
 // 🎩 Mister-M-Logo direkt in der Datei (die Karte ist nur eine einzige Datei,
@@ -3952,6 +3952,9 @@ function weatherInfo(cfg, hass, now = Date.now()) {
     if (near) events.push("lightning");
   }
 
+  // ☀️ sun: false = Sonne abgeschaltet (z. B. weil eine Wetterkarte das
+  // schon zeigt, GitHub-Issue #5). Morgentau, Frost & Co. laufen weiter.
+  if (cfg.sun === false) events = events.filter((e) => e !== "sun");
   // Mond nachts (auch bei Wolken), Sonne nachts weg.
   // 🌙 moon: false = Mond abgeschaltet (Wunsch aus GitHub-Issue #5), die
   // Sonne verschwindet nachts trotzdem.
@@ -4429,14 +4432,15 @@ function holidaySize(cfg) {
 
 // 📐 Ecke für den Adventskranz. Unten rechts = wie bisher. Die Nikolaus-
 // Stiefel bleiben immer unten links und unten rechts (Marco 6.12.).
-// Oben rechts ist belegt, solange die Wetter-Automatik läuft (Sonne/Mond),
-// oben links, solange Eule & Vogelhaus läuft. Belegte Ecken gibt's im Editor
+// Oben rechts ist belegt, solange die Wetter-Automatik mit Sonne oder Mond
+// läuft (sind beide abgeschaltet, ist die Ecke frei), oben links, solange Eule & Vogelhaus läuft. Belegte Ecken gibt's im Editor
 // gar nicht erst zur Auswahl, und beim Zeichnen gilt dann unten rechts.
 const HOLIDAY_CORNERS = ["bottom_right", "bottom_left", "top_right", "top_left"];
 function blockedHolidayCorners(entries) {
   const on = (ev) => (entries || []).some((e) => e && e.event === ev && e.enabled !== false);
   const b = [];
-  if (on("weather_auto")) b.push("top_right");
+  const skyOn = (entries || []).some((e) => e && e.event === "weather_auto" && e.enabled !== false && (e.sun !== false || e.moon !== false));
+  if (skyOn) b.push("top_right");
   if (on("owl_birdhouse")) b.push("top_left");
   return b;
 }
@@ -5159,6 +5163,7 @@ const EFFECT_DEFAULTS = {
   dew: true,
   snow_accumulation: true,
   moon: true,
+  sun: true,
   garbage_entity: "",
   lightning_entity: "",
   lightning_km: 15,
@@ -6162,6 +6167,7 @@ const GROUP_TEXT = {
 // darunter die letzten Neuerungen, Neuestes oben, höchstens 15.
 // Neuerungen der laufenden Beta (nur sichtbar, wenn CARD_VERSION "-beta" enthält)
 const AOC_BETA_NEWS = [
+  "☀️ Sonne abschaltbar: Bei der 🌦️ Wetter-Automatik gibt's jetzt neben dem Mond auch den Schalter „Sonne“ (oder per sun: false), praktisch wenn eine Wetterkarte die Sonne schon zeigt. Sind Sonne und Mond beide aus, kann der 🕯️ Adventskranz nach oben rechts. Wunsch aus dem GitHub-Issue #5, danke!",
   "🌙 Mond abschaltbar: Bei der 🌦️ Wetter-Automatik gibt's jetzt den Schalter „Mond“. Aus = nachts kein Mond oben rechts (oder per moon: false). Wunsch aus dem GitHub-Issue #5, danke!",
   "👢 Nikolaus-Stiefel bleiben jetzt immer unten links und rechts, nur der 🕯️ Adventskranz wandert in die gewählte Ecke. Steht der Kranz unten links, rückt der linke Stiefel daneben",
   "📐 Ecke für den Adventskranz wählbar: Bei 🎉 Feiertage → 🎨 Aussehen unten links, unten rechts (wie bisher), oben links oder oben rechts. Oben rechts gibt's nur ohne 🌦️ Wetter-Automatik (da wohnen Sonne und Mond), oben links nur ohne 🦉 Eule & Vogelhaus. Wunsch aus der GitHub-Diskussion #4, danke!",
@@ -6436,6 +6442,7 @@ const AOC_EN = [
   ["↘ Unten rechts", "↘ Bottom right"],
   ["↖ Oben links", "↖ Top left"],
   ["↗ Oben rechts", "↗ Top right"],
+  ["☀️ Sonne abschaltbar: Bei der 🌦️ Wetter-Automatik gibt's jetzt neben dem Mond auch den Schalter „Sonne“ (oder per sun: false), praktisch wenn eine Wetterkarte die Sonne schon zeigt. Sind Sonne und Mond beide aus, kann der 🕯️ Adventskranz nach oben rechts. Wunsch aus dem GitHub-Issue #5, danke!", "☀️ Sun can be switched off: next to the moon, the 🌦️ Weather automation now also has a “Sun” switch (or sun: false), handy if a weather card already shows the sun. If sun and moon are both off, the 🕯️ Advent wreath can go to the top right. Request from GitHub issue #5, thank you!"],
   ["🌙 Mond abschaltbar: Bei der 🌦️ Wetter-Automatik gibt's jetzt den Schalter „Mond“. Aus = nachts kein Mond oben rechts (oder per moon: false). Wunsch aus dem GitHub-Issue #5, danke!", "🌙 Moon can be switched off: the 🌦️ Weather automation now has a „Moon“ switch. Off = no moon at the top right at night (or with moon: false). Request from GitHub issue #5, thank you!"],
   ["📐 Ecke für den Adventskranz wählbar: Bei 🎉 Feiertage → 🎨 Aussehen unten links, unten rechts (wie bisher), oben links oder oben rechts. Oben rechts gibt's nur ohne 🌦️ Wetter-Automatik (da wohnen Sonne und Mond), oben links nur ohne 🦉 Eule & Vogelhaus. Wunsch aus der GitHub-Diskussion #4, danke!", "📐 Choose the corner for the Advent wreath: under 🎉 Holidays → 🎨 Appearance bottom left, bottom right (as before), top left or top right. Top right only without 🌦️ Weather automation (that's where sun and moon live), top left only without 🦉 Owl & birdhouse. Request from GitHub discussion #4, thank you!"],
   ["📏 Größe der Feiertags-Symbole", "📏 Size of the holiday symbols"],
@@ -6746,6 +6753,8 @@ const AOC_EN = [
   ["🌫️ Tau", "🌫️ Dew"],
   ["Schneedecke", "Snow layer"],
   ["Mond", "Moon"],
+  ["Sonne", "Sun"],
+  ["Tagsüber steht oben rechts die Sonne, wenn dein Wetter-Sensor „sonnig“ meldet. Aus = keine Sonne, alles andere (Morgentau, Frost-Ränder, Regen …) läuft weiter. Sind Sonne und Mond beide aus, ist oben rechts frei für den Adventskranz.", "During the day the sun shows at the top right when your weather sensor reports “sunny”. Off = no sun, everything else (morning dew, frost edges, rain …) keeps running. If sun and moon are both off, the top right corner is free for the Advent wreath."],
   ["Nachts, sobald die Sonne untergegangen ist, steht oben rechts der Mond in seiner echten Mondphase (bei Neumond nur als dunkle Scheibe). Aus = kein Mond, die Sonne kommt tagsüber trotzdem.", "At night, once the sun has set, the moon shows at the top right in its real moon phase (at new moon only as a dark disc). Off = no moon, the sun still shows during the day."],
   ["Schneit es eine Weile, bleibt unten langsam eine kleine Schneeschicht liegen. Aus = es schneit, aber unten bleibt nichts liegen.", "If it snows for a while, a thin layer of snow slowly builds up at the bottom. Off = it snows, but nothing piles up at the bottom."],
   ["☔ Eigener Regen-Sensor (optional)", "☔ Own rain sensor (optional)"],
@@ -7338,6 +7347,8 @@ class AmbientOverlayCardEditor extends HTMLElement {
         "Schneit es eine Weile, bleibt unten langsam eine kleine Schneeschicht liegen. Aus = es schneit, aber unten bleibt nichts liegen.");
       set += swRow("moon", "🌙", "Mond",
         "Nachts, sobald die Sonne untergegangen ist, steht oben rechts der Mond in seiner echten Mondphase (bei Neumond nur als dunkle Scheibe). Aus = kein Mond, die Sonne kommt tagsüber trotzdem.");
+      set += swRow("sun", "☀️", "Sonne",
+        "Tagsüber steht oben rechts die Sonne, wenn dein Wetter-Sensor „sonnig“ meldet. Aus = keine Sonne, alles andere (Morgentau, Frost-Ränder, Regen …) läuft weiter. Sind Sonne und Mond beide aus, ist oben rechts frei für den Adventskranz.");
       set += this._picker(scope, "☔ Eigener Regen-Sensor (optional)", "rain_entity", ["binary_sensor", "sensor", "input_boolean"],
         "Zum Beispiel der Regenmelder im Garten (an/aus) oder die Regenrate deiner Wetterstation in mm/h. Er hat Vorrang vor dem Wetterdienst: nass = Regen, trocken = kein Regen. Leer, fehlt er oder ist er nicht verfügbar, entscheidet einfach der Wetter-Sensor - du musst also nichts einrichten.",
         "Sensor suchen, z. B. Regensensor");
