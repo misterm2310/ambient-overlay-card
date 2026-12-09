@@ -12,16 +12,16 @@ const exe = fs.existsSync("/opt/pw-browsers/chromium") ? "/opt/pw-browsers/chrom
 const browser = await chromium.launch(exe ? { executablePath: exe } : {});
 
 // 🏠 Vorgetäuschtes Home Assistant: nur die Entitäten, die der Test braucht
-const fakeHass = (weather) => ({
+const fakeHass = (weather, sun = "above_horizon") => ({
   states: {
     "weather.home": { entity_id: "weather.home", state: weather, attributes: { temperature: weather === "snowy" ? -2 : 8, wind_speed: 10 } },
-    "sun.sun": { entity_id: "sun.sun", state: "above_horizon", attributes: {} },
+    "sun.sun": { entity_id: "sun.sun", state: sun, attributes: {} },
   },
   themes: { darkMode: false }, language: "de", locale: { language: "de" },
 });
 
 // Lädt eine frische Seite mit einer Karte und gibt Fehler + Seite zurück
-async function cardPage(config, weather = "sunny", { now, advance } = {}) {
+async function cardPage(config, weather = "sunny", { now, advance, sun } = {}) {
   const page = await browser.newPage({ viewport: { width: 1000, height: 600 }, deviceScaleFactor: 1, locale: "de-DE" });
   const errs = [];
   page.on("pageerror", (e) => errs.push(String(e)));
@@ -40,7 +40,7 @@ async function cardPage(config, weather = "sunny", { now, advance } = {}) {
     document.getElementById("wrap").appendChild(c);
     c.hass = hass;
     window.__card = c;
-  }, { config, hass: fakeHass(weather) });
+  }, { config, hass: fakeHass(weather, sun) });
   await page.waitForTimeout(800);
   // ⏩ Uhr vorspulen (z. B. damit die Schneedecke wachsen kann)
   if (advance) { await page.clock.runFor(advance); await page.waitForTimeout(300); }
@@ -71,6 +71,9 @@ await run("schnee", { event: "weather_auto", weather_entity: "weather.home" }, "
 const snowNow = new Date("2026-12-04T12:00:00");
 await run("schneedecke", { event: "weather_auto", weather_entity: "weather.home" }, "snowy", ".snow-accumulation", { now: snowNow, advance: 120000 });
 await run("schneedecke-aus", { event: "weather_auto", weather_entity: "weather.home", snow_accumulation: false }, "snowy", ".snow-accumulation", { now: snowNow, advance: 120000 });
+// 🌙 Mond nachts, außer er ist abgeschaltet (moon: false, Issue #5)
+await run("mond", { event: "weather_auto", weather_entity: "weather.home" }, "rainy", ".moon-container", { sun: "below_horizon" });
+await run("mond-aus", { event: "weather_auto", weather_entity: "weather.home", moon: false }, "rainy", ".moon-container", { sun: "below_horizon" });
 await run("zug", { event: "train" }, "sunny", ".train-wheel");
 // 🎉 Feiertage: Halloween am 31.10., Adventskranz am 1. Advent 2026 (29.11.), aber nicht am Montag danach
 await run("halloween", { event: "holidays" }, "sunny", ".pumpkin, .ghost-box, .witch-box", { now: new Date("2026-10-31T12:00:00") });
@@ -232,6 +235,8 @@ check("☀️ Sonne: kein Regen, kein Schnee", res["sonne-ohne-regen"] === 0);
 check("❄️ Schnee: Flocken erscheinen", res.schnee > 0);
 check("☃️ Schneedecke wächst beim Schneien", res.schneedecke > 0);
 check("☃️ Schneedecke aus: unten bleibt nichts liegen", res["schneedecke-aus"] === 0);
+check("🌙 Mond nachts da", res.mond > 0);
+check("🌙 Mond aus: nachts kein Mond", res["mond-aus"] === 0);
 check("🚂 Zug: Räder sind da", res.zug > 0);
 check("🎃 Halloween am 31.10.: Kürbis, Gespenst oder Hexe da", res.halloween > 0);
 check("🕯️ Adventskranz am 1. Advent da", res.advent > 0);
@@ -248,7 +253,7 @@ check("📐 Eule läuft: oben links belegt → Kranz bleibt unten rechts", eb.kr
 check("📐 Editor: alle 4 Ecken ohne Sonne/Eule", res.eckenEditor.alone === "bottom_left,bottom_right,top_left,top_right");
 check("📐 Editor: mit Wetter + Eule nur die unteren Ecken", res.eckenEditor.both === "bottom_left,bottom_right");
 check("🛠️ Editor öffnet mit Effekt-Kacheln", res.editor.tiles > 0 && res.editor.text > 0);
-check("🇬🇧 Editor auf Englisch (Settings, Appearance, Snow layer)", ["Settings", "Appearance", "Snow layer", "Weather missing!"].every((w) => res["lang-en"].includes(w)) && !/Einstellungen|Aussehen|Schneedecke|Wetter fehlt/.test(res["lang-en"]));
+check("🇬🇧 Editor auf Englisch (Settings, Appearance, Snow layer)", ["Settings", "Appearance", "Snow layer", "Moon", "Weather missing!"].every((w) => res["lang-en"].includes(w)) && !/Einstellungen|Aussehen|Schneedecke|Wetter fehlt/.test(res["lang-en"]));
 check("🇩🇪 Editor auf Deutsch bleibt deutsch", ["Einstellungen", "Aussehen", "Schneedecke"].every((w) => res["lang-de"].includes(w)));
 const dd = res["drag-de"], de2 = res["drag-en"];
 check("⠿ Anfasser an jedem Effekt, keine ↑↓-Knöpfe mehr", dd.before.grips === 3 && !dd.before.updown && dd.before.title === "Zum Verschieben ziehen" && dd.before.hint.includes("ziehen"));

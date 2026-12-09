@@ -5,7 +5,7 @@
 
 // 🏷️ Versionsnummer: Wird sie erhöht und auf GitHub hochgeladen, legt
 // GitHub automatisch ein Release an (z. B. v1.0.9). Beta: "1.1.0-beta.1".
-const CARD_VERSION = "1.0.24-beta.3";
+const CARD_VERSION = "1.0.24-beta.4";
 
 /* ============================== CREDITS ============================== */
 // 🎩 Mister-M-Logo direkt in der Datei (die Karte ist nur eine einzige Datei,
@@ -3952,10 +3952,12 @@ function weatherInfo(cfg, hass, now = Date.now()) {
     if (near) events.push("lightning");
   }
 
-  // Mond nachts (auch bei Wolken), Sonne nachts weg
+  // Mond nachts (auch bei Wolken), Sonne nachts weg.
+  // 🌙 moon: false = Mond abgeschaltet (Wunsch aus GitHub-Issue #5), die
+  // Sonne verschwindet nachts trotzdem.
   if (hass?.states?.["sun.sun"]?.state === "below_horizon") {
     events = events.filter((e) => e !== "sun");
-    if (!events.includes("moon")) events.push("moon");
+    if (cfg.moon !== false && !events.includes("moon")) events.push("moon");
   }
   // ❄️ Frost-Ränder unter 0 °C - egal welches Wetter gerade ist
   if (frostLevel(cfg, hass) > 0) events.push("frost");
@@ -5156,6 +5158,7 @@ const EFFECT_DEFAULTS = {
   rain_puddles: true,
   dew: true,
   snow_accumulation: true,
+  moon: true,
   garbage_entity: "",
   lightning_entity: "",
   lightning_km: 15,
@@ -6159,6 +6162,7 @@ const GROUP_TEXT = {
 // darunter die letzten Neuerungen, Neuestes oben, höchstens 15.
 // Neuerungen der laufenden Beta (nur sichtbar, wenn CARD_VERSION "-beta" enthält)
 const AOC_BETA_NEWS = [
+  "🌙 Mond abschaltbar: Bei der 🌦️ Wetter-Automatik gibt's jetzt den Schalter „Mond“. Aus = nachts kein Mond oben rechts (oder per moon: false). Wunsch aus dem GitHub-Issue #5, danke!",
   "👢 Nikolaus-Stiefel bleiben jetzt immer unten links und rechts, nur der 🕯️ Adventskranz wandert in die gewählte Ecke. Steht der Kranz unten links, rückt der linke Stiefel daneben",
   "📐 Ecke für den Adventskranz wählbar: Bei 🎉 Feiertage → 🎨 Aussehen unten links, unten rechts (wie bisher), oben links oder oben rechts. Oben rechts gibt's nur ohne 🌦️ Wetter-Automatik (da wohnen Sonne und Mond), oben links nur ohne 🦉 Eule & Vogelhaus. Wunsch aus der GitHub-Diskussion #4, danke!",
   "📏 Größe der Feiertags-Symbole: Bei 🎉 Feiertage → 🎨 Aussehen lässt sich jetzt Klein, Mittel oder Groß wählen (Adventskranz, Nikolaus-Stiefel, Kürbisse, Ostereier und Osterhase). Klein verdeckt weniger vom Dashboard. Wunsch aus der GitHub-Diskussion #4, danke!",
@@ -6432,6 +6436,7 @@ const AOC_EN = [
   ["↘ Unten rechts", "↘ Bottom right"],
   ["↖ Oben links", "↖ Top left"],
   ["↗ Oben rechts", "↗ Top right"],
+  ["🌙 Mond abschaltbar: Bei der 🌦️ Wetter-Automatik gibt's jetzt den Schalter „Mond“. Aus = nachts kein Mond oben rechts (oder per moon: false). Wunsch aus dem GitHub-Issue #5, danke!", "🌙 Moon can be switched off: the 🌦️ Weather automation now has a „Moon“ switch. Off = no moon at the top right at night (or with moon: false). Request from GitHub issue #5, thank you!"],
   ["📐 Ecke für den Adventskranz wählbar: Bei 🎉 Feiertage → 🎨 Aussehen unten links, unten rechts (wie bisher), oben links oder oben rechts. Oben rechts gibt's nur ohne 🌦️ Wetter-Automatik (da wohnen Sonne und Mond), oben links nur ohne 🦉 Eule & Vogelhaus. Wunsch aus der GitHub-Diskussion #4, danke!", "📐 Choose the corner for the Advent wreath: under 🎉 Holidays → 🎨 Appearance bottom left, bottom right (as before), top left or top right. Top right only without 🌦️ Weather automation (that's where sun and moon live), top left only without 🦉 Owl & birdhouse. Request from GitHub discussion #4, thank you!"],
   ["📏 Größe der Feiertags-Symbole", "📏 Size of the holiday symbols"],
   ["Wie groß Adventskranz, Nikolaus-Stiefel, Kürbisse, Ostereier und Osterhase sind. Mittel = wie bisher. Klein = verdeckt weniger von deinem Dashboard.", "How big the Advent wreath, St. Nicholas boots, pumpkins, Easter eggs and Easter bunny are. Medium = as before. Small = covers less of your dashboard."],
@@ -6740,6 +6745,8 @@ const AOC_EN = [
   ["Früh morgens (die Sonne ist gerade aufgegangen und noch tief) und bei mindestens 85 % Luftfeuchtigkeit beschlägt unten ein Streifen wie eine Fensterscheibe (oben fein, unten dicke Tropfen). Bei Frost gibt's stattdessen Eis, bei Regen ist eh alles nass.", "Early in the morning (the sun has just risen and is still low) and with at least 85 % humidity, a strip at the bottom mists up like a window pane (fine at the top, big drops at the bottom). With frost you get ice instead, with rain everything is wet anyway."],
   ["🌫️ Tau", "🌫️ Dew"],
   ["Schneedecke", "Snow layer"],
+  ["Mond", "Moon"],
+  ["Nachts, sobald die Sonne untergegangen ist, steht oben rechts der Mond in seiner echten Mondphase (bei Neumond nur als dunkle Scheibe). Aus = kein Mond, die Sonne kommt tagsüber trotzdem.", "At night, once the sun has set, the moon shows at the top right in its real moon phase (at new moon only as a dark disc). Off = no moon, the sun still shows during the day."],
   ["Schneit es eine Weile, bleibt unten langsam eine kleine Schneeschicht liegen. Aus = es schneit, aber unten bleibt nichts liegen.", "If it snows for a while, a thin layer of snow slowly builds up at the bottom. Off = it snows, but nothing piles up at the bottom."],
   ["☔ Eigener Regen-Sensor (optional)", "☔ Own rain sensor (optional)"],
   ["Zum Beispiel der Regenmelder im Garten (an/aus) oder die Regenrate deiner Wetterstation in mm/h. Er hat Vorrang vor dem Wetterdienst: nass = Regen, trocken = kein Regen. Leer, fehlt er oder ist er nicht verfügbar, entscheidet einfach der Wetter-Sensor - du musst also nichts einrichten.", "For example the rain detector in the garden (on/off) or the rain rate of your weather station in mm/h. It takes priority over the weather service: wet = rain, dry = no rain. If it's empty, missing or unavailable, the weather sensor simply decides - so you don't have to set anything up."],
@@ -7329,6 +7336,8 @@ class AmbientOverlayCardEditor extends HTMLElement {
       if (wx.events.includes("dew")) sum.push("🌫️ Tau");
       set += swRow("snow_accumulation", "☃️", "Schneedecke",
         "Schneit es eine Weile, bleibt unten langsam eine kleine Schneeschicht liegen. Aus = es schneit, aber unten bleibt nichts liegen.");
+      set += swRow("moon", "🌙", "Mond",
+        "Nachts, sobald die Sonne untergegangen ist, steht oben rechts der Mond in seiner echten Mondphase (bei Neumond nur als dunkle Scheibe). Aus = kein Mond, die Sonne kommt tagsüber trotzdem.");
       set += this._picker(scope, "☔ Eigener Regen-Sensor (optional)", "rain_entity", ["binary_sensor", "sensor", "input_boolean"],
         "Zum Beispiel der Regenmelder im Garten (an/aus) oder die Regenrate deiner Wetterstation in mm/h. Er hat Vorrang vor dem Wetterdienst: nass = Regen, trocken = kein Regen. Leer, fehlt er oder ist er nicht verfügbar, entscheidet einfach der Wetter-Sensor - du musst also nichts einrichten.",
         "Sensor suchen, z. B. Regensensor");
