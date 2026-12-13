@@ -5,7 +5,7 @@
 
 // 🏷️ Versionsnummer: Wird sie erhöht und auf GitHub hochgeladen, legt
 // GitHub automatisch ein Release an (z. B. v1.0.9). Beta: "1.1.0-beta.1".
-const CARD_VERSION = "1.0.24-beta.5";
+const CARD_VERSION = "1.0.24";
 
 /* ============================== CREDITS ============================== */
 // 🎩 Mister-M-Logo direkt in der Datei (die Karte ist nur eine einzige Datei,
@@ -6166,15 +6166,12 @@ const GROUP_TEXT = {
 // 🆕 "Was ist neu" im Editor: oben der orange Beta-Kasten (nur bei -beta),
 // darunter die letzten Neuerungen, Neuestes oben, höchstens 15.
 // Neuerungen der laufenden Beta (nur sichtbar, wenn CARD_VERSION "-beta" enthält)
-const AOC_BETA_NEWS = [
-  "☀️ Sonne abschaltbar: Bei der 🌦️ Wetter-Automatik gibt's jetzt neben dem Mond auch den Schalter „Sonne“ (oder per sun: false), praktisch wenn eine Wetterkarte die Sonne schon zeigt. Sind Sonne und Mond beide aus, kann der 🕯️ Adventskranz nach oben rechts. Wunsch aus dem GitHub-Issue #5, danke!",
-  "🌙 Mond abschaltbar: Bei der 🌦️ Wetter-Automatik gibt's jetzt den Schalter „Mond“. Aus = nachts kein Mond oben rechts (oder per moon: false). Wunsch aus dem GitHub-Issue #5, danke!",
-  "👢 Nikolaus-Stiefel bleiben jetzt immer unten links und rechts, nur der 🕯️ Adventskranz wandert in die gewählte Ecke. Steht der Kranz unten links, rückt der linke Stiefel daneben",
-  "📐 Ecke für den Adventskranz wählbar: Bei 🎉 Feiertage → 🎨 Aussehen unten links, unten rechts (wie bisher), oben links oder oben rechts. Oben rechts gibt's nur ohne 🌦️ Wetter-Automatik (da wohnen Sonne und Mond), oben links nur ohne 🦉 Eule & Vogelhaus. Wunsch aus der GitHub-Diskussion #4, danke!",
-  "📏 Größe der Feiertags-Symbole: Bei 🎉 Feiertage → 🎨 Aussehen lässt sich jetzt Klein, Mittel oder Groß wählen (Adventskranz, Nikolaus-Stiefel, Kürbisse, Ostereier und Osterhase). Klein verdeckt weniger vom Dashboard. Wunsch aus der GitHub-Diskussion #4, danke!",
-  "🐶 GitHub-Baustein actions/setup-node auf Version 7 aktualisiert (Dependabot), nur für die automatischen Tests",
-];
+const AOC_BETA_NEWS = [];
 const AOC_NEWS = [
+  ["1.0.24", "📏 Größe der Feiertags-Symbole wählbar (Klein, Mittel, Groß), Wunsch aus GitHub-Diskussion #4"],
+  ["1.0.24", "📐 Ecke für den Adventskranz wählbar, 👢 Nikolaus-Stiefel bleiben immer unten, Wunsch aus GitHub-Diskussion #4"],
+  ["1.0.24", "🌙 Mond und ☀️ Sonne bei der Wetter-Automatik einzeln abschaltbar (moon / sun), Wunsch aus GitHub-Issue #5"],
+  ["1.0.24", "🐶 GitHub-Baustein setup-node auf Version 7 (nur für die automatischen Tests)"],
   ["1.0.23", "⠿ Effekte per Ziehen sortieren (Finger, Maus oder Tastatur), die ↑ ↓-Knöpfe sind weg"],
   ["1.0.23", "🇬🇧 Editor auf Englisch, wenn Home Assistant nicht auf Deutsch steht"],
   ["1.0.23", "☃️ Schneedecke am Boden abschaltbar (snow_accumulation), Wunsch aus GitHub-Diskussion #2"],
@@ -6435,6 +6432,10 @@ const EDITOR_CSS = `
 // 🇬🇧 Übersetzungen [Deutsch, Englisch] - genutzt von T() und TH() (oben bei
 // SPRACHE). Ganze Sätze und Satzteile; längere Treffer gehen vor kürzeren.
 const AOC_EN = [
+  ["📏 Größe der Feiertags-Symbole wählbar (Klein, Mittel, Groß), Wunsch aus GitHub-Diskussion #4", "📏 Size of the holiday symbols selectable (small, medium, large), request from GitHub discussion #4"],
+  ["📐 Ecke für den Adventskranz wählbar, 👢 Nikolaus-Stiefel bleiben immer unten, Wunsch aus GitHub-Diskussion #4", "📐 Corner for the Advent wreath selectable, 👢 St. Nicholas boots always stay at the bottom, request from GitHub discussion #4"],
+  ["🌙 Mond und ☀️ Sonne bei der Wetter-Automatik einzeln abschaltbar (moon / sun), Wunsch aus GitHub-Issue #5", "🌙 Moon and ☀️ sun in the weather automation can be switched off individually (moon / sun), request from GitHub issue #5"],
+  ["🐶 GitHub-Baustein setup-node auf Version 7 (nur für die automatischen Tests)", "🐶 GitHub building block setup-node updated to version 7 (only for the automatic tests)"],
   ["👢 Nikolaus-Stiefel bleiben jetzt immer unten links und rechts, nur der 🕯️ Adventskranz wandert in die gewählte Ecke. Steht der Kranz unten links, rückt der linke Stiefel daneben", "👢 St. Nicholas boots now always stay bottom left and right, only the 🕯️ Advent wreath moves to the chosen corner. If the wreath is bottom left, the left boot moves next to it"],
   ["📐 Ecke für den Adventskranz", "📐 Corner for the Advent wreath"],
   ["In welcher Ecke der Adventskranz steht. Unten rechts = wie bisher. Nikolaus-Stiefel, Kürbisse, Ostereier und Osterhase bleiben unten am Rand.", "Which corner the Advent wreath stands in. Bottom right = as before. St. Nicholas boots, pumpkins, Easter eggs and Easter bunny stay at the bottom edge."],
