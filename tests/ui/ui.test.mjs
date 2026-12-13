@@ -82,6 +82,8 @@ await run("zug", { event: "train" }, "sunny", ".train-wheel");
 await run("halloween", { event: "holidays" }, "sunny", ".pumpkin, .ghost-box, .witch-box", { now: new Date("2026-10-31T12:00:00") });
 await run("advent", { event: "holidays" }, "sunny", ".advent", { now: new Date("2026-11-29T12:00:00") });
 await run("advent-montag", { event: "holidays" }, "sunny", ".advent", { now: new Date("2026-11-30T12:00:00") });
+await run("advent-weihnachten", { event: "holidays" }, "sunny", ".advent", { now: new Date("2026-12-25T12:00:00") });
+await run("advent-27", { event: "holidays" }, "sunny", ".advent", { now: new Date("2026-12-27T12:00:00") });
 await run("nikolaus", { event: "holidays" }, "sunny", ".boot", { now: new Date("2026-12-06T12:00:00") });
 await run("nikolaus-vortag", { event: "holidays" }, "sunny", ".boot", { now: new Date("2026-12-05T12:00:00") });
 // 📏 Größe der Feiertags-Symbole: Breite vom Adventskranz bei klein / mittel / groß
@@ -252,6 +254,8 @@ check("🚂 Zug: Räder sind da", res.zug > 0);
 check("🎃 Halloween am 31.10.: Kürbis, Gespenst oder Hexe da", res.halloween > 0);
 check("🕯️ Adventskranz am 1. Advent da", res.advent > 0);
 check("🕯️ Adventskranz am Montag danach wieder weg", res["advent-montag"] === 0);
+check("🎄 Adventskranz am 1. Weihnachtstag da", res["advent-weihnachten"] > 0);
+check("🎄 Adventskranz am 27.12. wieder weg", res["advent-27"] === 0);
 check("👢 Nikolaus-Stiefel am 6.12. da", res.nikolaus === 2);
 check("👢 Nikolaus-Stiefel am 5.12. noch nicht da", res["nikolaus-vortag"] === 0);
 check("📏 Adventskranz klein < mittel (85 px) < groß", res["kranz-small"] < res["kranz-medium"] && res["kranz-medium"] === 85 && res["kranz-large"] > res["kranz-medium"]);

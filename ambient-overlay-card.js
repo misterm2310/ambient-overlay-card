@@ -5,7 +5,7 @@
 
 // 🏷️ Versionsnummer: Wird sie erhöht und auf GitHub hochgeladen, legt
 // GitHub automatisch ein Release an (z. B. v1.0.9). Beta: "1.1.0-beta.1".
-const CARD_VERSION = "1.0.24";
+const CARD_VERSION = "1.0.25-beta.1";
 
 /* ============================== CREDITS ============================== */
 // 🎩 Mister-M-Logo direkt in der Datei (die Karte ist nur eine einzige Datei,
@@ -4342,6 +4342,14 @@ function adventNumber(d) {
   return k >= 0 && k <= 21 && k % 7 === 0 ? 4 - k / 7 : 0;
 }
 
+// 🎄 Wie viele Kerzen brennen heute am Kranz? An den Advent-Sonntagen 1 – 4,
+// an Heiligabend, 1. und 2. Weihnachtstag (24. – 26.12.) alle 4, sonst 0.
+function adventCandles(d) {
+  if (!(d instanceof Date)) return 0;
+  if (d.getMonth() === 11 && d.getDate() >= 24 && d.getDate() <= 26) return 4;
+  return adventNumber(d);
+}
+
 function entityIsOn(hass, eid) {
   return !!eid && hass?.states?.[eid]?.state === "on";
 }
@@ -4374,8 +4382,8 @@ const HOLIDAYS = [
     (d, cfg, hass) => (d.getMonth() === 9 && d.getDate() >= 29) || entityIsOn(hass, cfg?.halloween_sensor)],
   ["martini", "lanterns", "🏮", "Martini", "10. – 11. November, Laternenumzug",
     (d) => d.getMonth() === 10 && (d.getDate() === 10 || d.getDate() === 11)],
-  ["advent", "advent", "🕯️", "Adventskranz", "Nur an den 4 Advent-Sonntagen, 1 – 4 Kerzen brennen",
-    (d) => adventNumber(d) > 0],
+  ["advent", "advent", "🕯️", "Adventskranz", "An den 4 Advent-Sonntagen 1 – 4 Kerzen, an Weihnachten (24. – 26.12.) alle 4",
+    (d) => adventCandles(d) > 0],
   ["nikolaus", "boots", "👢", "Nikolaus", "Nur am 6. Dezember, gefüllte Stiefel",
     (d) => d.getMonth() === 11 && d.getDate() === 6],
   ["christmas", "santa", "🎅", "Weihnachtsmann", "Nur wenn der Weihnachts-Schalter an ist",
@@ -4594,7 +4602,7 @@ function renderBoots(cfg, hass, hostEl) {
   // Advent-Sonntag der Kranz in einer unteren Ecke, rückt der Stiefel auf
   // dieser Seite neben den Kranz.
   const date = cfg._now instanceof Date ? cfg._now : new Date();
-  const advent = cfg.holiday_advent !== false && adventNumber(date) > 0;
+  const advent = cfg.holiday_advent !== false && adventCandles(date) > 0;
   const sz = holidaySize(cfg);
   const corner = holidayCorner(cfg);
   const bw = Math.round(72 * sz), bh = Math.round(86 * sz);
@@ -4724,7 +4732,7 @@ function adventWreathSvg(n) {
 
 function renderAdvent(cfg, hass, hostEl) {
   const date = cfg._now instanceof Date ? cfg._now : new Date();
-  const n = adventNumber(date) || 1;
+  const n = adventCandles(date) || 1;
   const [VW, VH] = ADVENT_VB;
   const ww = Math.round(85 * holidaySize(cfg)); // Kranz-Breite (mittel = 85 px)
   // Flammen als eigene Ebenen über dem festen Kranz-Bild (so groß wie Eule,
@@ -6166,7 +6174,9 @@ const GROUP_TEXT = {
 // 🆕 "Was ist neu" im Editor: oben der orange Beta-Kasten (nur bei -beta),
 // darunter die letzten Neuerungen, Neuestes oben, höchstens 15.
 // Neuerungen der laufenden Beta (nur sichtbar, wenn CARD_VERSION "-beta" enthält)
-const AOC_BETA_NEWS = [];
+const AOC_BETA_NEWS = [
+  "🎄 Adventskranz auch an Weihnachten: An Heiligabend, am 1. und am 2. Weihnachtstag (24. – 26.12.) steht der Kranz wieder da, mit allen 4 brennenden Kerzen. Gleicher Schalter wie bisher (🕯️ Adventskranz)",
+];
 const AOC_NEWS = [
   ["1.0.24", "📏 Größe der Feiertags-Symbole wählbar (Klein, Mittel, Groß), Wunsch aus GitHub-Diskussion #4"],
   ["1.0.24", "📐 Ecke für den Adventskranz wählbar, 👢 Nikolaus-Stiefel bleiben immer unten, Wunsch aus GitHub-Diskussion #4"],
@@ -6500,7 +6510,8 @@ const AOC_EN = [
   ["Martini", "St. Martin's Day"],
   ["10. – 11. November, Laternenumzug", "10 – 11 November, lantern parade"],
   ["Adventskranz", "Advent wreath"],
-  ["Nur an den 4 Advent-Sonntagen, 1 – 4 Kerzen brennen", "Only on the 4 Sundays of Advent, 1 – 4 candles burning"],
+  ["An den 4 Advent-Sonntagen 1 – 4 Kerzen, an Weihnachten (24. – 26.12.) alle 4", "On the 4 Sundays of Advent 1 – 4 candles, at Christmas (Dec 24 – 26) all 4"],
+  ["🎄 Adventskranz auch an Weihnachten: An Heiligabend, am 1. und am 2. Weihnachtstag (24. – 26.12.) steht der Kranz wieder da, mit allen 4 brennenden Kerzen. Gleicher Schalter wie bisher (🕯️ Adventskranz)", "🎄 Advent wreath at Christmas too: on Christmas Eve, Christmas Day and Boxing Day (Dec 24 – 26) the wreath is back, with all 4 candles burning. Same switch as before (🕯️ Advent wreath)"],
   ["Nikolaus", "St. Nicholas"],
   ["Nur am 6. Dezember, gefüllte Stiefel", "Only on 6 December, filled boots"],
   ["Weihnachtsmann", "Santa Claus"],
