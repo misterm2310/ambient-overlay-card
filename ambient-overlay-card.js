@@ -5,7 +5,7 @@
 
 // 🏷️ Versionsnummer: Wird sie erhöht und auf GitHub hochgeladen, legt
 // GitHub automatisch ein Release an (z. B. v1.0.9). Beta: "1.1.0-beta.1".
-const CARD_VERSION = "1.0.25-beta.2";
+const CARD_VERSION = "1.0.25-beta.3";
 
 /* ============================== CREDITS ============================== */
 // 🎩 Mister-M-Logo direkt in der Datei (die Karte ist nur eine einzige Datei,
@@ -1375,11 +1375,10 @@ function renderSpider(cfg, hass, hostEl) {
 // Termins + Startzeit), mit einem an/aus-Schalter oder einem Sensor, der
 // die Tage bis zur Abholung zählt (1 = morgen, 0 = heute).
 // Aktiv = ab 12 Uhr am Tag vorher bis 12 Uhr am Abholtag.
-// Reihenfolge zählt: „Gelber Sack“ = Säcke, „Gelbe Tonne“/Wertstoff = Tonne mit
-// gelbem Deckel, „Grüne Tonne“ = Tonne mit grünem Deckel (wie auf Marcos
+// Reihenfolge zählt: alles Gelbe (auch „Gelber Sack“, Marco 13.12.) = Tonne
+// mit gelbem Deckel, „Grüne Tonne“ = Tonne mit grünem Deckel (wie auf Marcos
 // Abfallkalender), Glas = ganz grüne Tonne.
 const GARBAGE_KINDS = [
-  ["yellow", /sack|säcke|saecke/i],
   ["yellowbin", /gelb|wertstoff|verpackung|plastik|leichtverp/i],
   ["green", /grün|gruen/i],
   ["paper", /papier|pappe|blau/i],
@@ -1448,26 +1447,22 @@ function garbageList(cfg, hass, now = new Date()) {
   }
   return st.state === "on" ? one(name) : [];
 }
-// Ladung: zwei Tonnen in der passenden Farbe - beim gelben Sack drei Säcke
+// Ladung: zwei Tonnen in der passenden Farbe
 function garbageCargo(kind) {
-  if (kind === "yellow") {
-    const sack = (x, h) => `<path d="M${x},32 Q${x - 3},${32 - h * 0.6} ${x + 3},${32 - h} L${x + 7},${30 - h} L${x + 11},${32 - h} Q${x + 17},${32 - h * 0.6} ${x + 14},32 Z" fill="#f5d000" stroke="#8a7400" stroke-width="1.6"/>
-      <path d="M${x + 5},${31 - h} l2,-5 2,5" fill="none" stroke="#8a7400" stroke-width="1.4"/>`;
-    return `${sack(10, 22)}${sack(34, 26)}${sack(58, 21)}`;
-  }
   // 🗑️ Rolltonne wie auf Marcos Abfallkalender (13.12.): oben etwas breiter,
   // Deckel mit Griff-Lasche vorne und Griffstange hinten, zwei Rillen
   // vorne, hinten rechts ein Rad. Schwarzer Korpus, nur der Deckel hat die
-  // Farbe der Müllart (Bio = ganz braun, Glas = ganz grün).
+  // Farbe der Müllart (Bio = brauner Deckel, Marco 13.12.; Glas = ganz grün).
   // Farben: [Korpus, Korpus-Kante, Korpus-Glanz, Deckel, Deckel-Kante, Deckel-Glanz]
   // Schwarze Teile haben Kante #111 -> bekommen vom Zug den hellen Rand.
   const black = ["#2f333b", "#111", "#5d636d"];
   const col = {
+    yellow: [...black, "#f2c300", "#7d6400", "#ffe36a"],
     rest: [...black, "#3b404c", "#111", "#6a707b"],
     yellowbin: [...black, "#f2c300", "#7d6400", "#ffe36a"],
     green: [...black, "#3fa535", "#1d5a18", "#86d877"],
     paper: [...black, "#2f6fd0", "#173f80", "#79a6ea"],
-    bio: ["#7b4a28", "#3f2412", "#a8744c", "#8c5631", "#3f2412", "#bb875e"],
+    bio: [...black, "#8c5631", "#3f2412", "#bb875e"],
     glass: ["#2f8f45", "#164f25", "#62c27a", "#37a24f", "#164f25", "#86d89a"],
   }[kind] || [...black, "#3b404c", "#111", "#6a707b"];
   const bin = (x) => `<g>
@@ -6188,7 +6183,8 @@ const GROUP_TEXT = {
 // darunter die letzten Neuerungen, Neuestes oben, höchstens 15.
 // Neuerungen der laufenden Beta (nur sichtbar, wenn CARD_VERSION "-beta" enthält)
 const AOC_BETA_NEWS = [
-  "🗑️ Müll-Waggon mit echten Rolltonnen wie auf dem Abfallkalender: Deckel mit Griff, Rad hinten. Braune Tonne = ganz braun, Schwarze Tonne = schwarz, Gelbe und Grüne Tonne = schwarz mit gelbem bzw. grünem Deckel (die Grüne Tonne fährt jetzt auch richtig grün mit statt schwarz). „Gelber Sack“ bleibt Säcke",
+  "🟡 Gelber Sack fährt jetzt auch als Tonne mit gelbem Deckel mit (keine Säcke mehr), 🟤 Bio-Tonne ist schwarz mit braunem Deckel, also haben alle Tonnen den gleichen schwarzen Korpus",
+  "🗑️ Müll-Waggon mit echten Rolltonnen wie auf dem Abfallkalender: Deckel mit Griff, Rad hinten. schwarzer Korpus, nur der Deckel hat die Farbe der Müllart (die Grüne Tonne fährt jetzt auch richtig grün mit statt schwarz)",
   "🎄 Adventskranz auch an Weihnachten: An Heiligabend, am 1. und am 2. Weihnachtstag (24. – 26.12.) steht der Kranz wieder da, mit allen 4 brennenden Kerzen. Gleicher Schalter wie bisher (🕯️ Adventskranz)",
 ];
 const AOC_NEWS = [
@@ -6525,7 +6521,8 @@ const AOC_EN = [
   ["10. – 11. November, Laternenumzug", "10 – 11 November, lantern parade"],
   ["Adventskranz", "Advent wreath"],
   ["An den 4 Advent-Sonntagen 1 – 4 Kerzen, an Weihnachten (24. – 26.12.) alle 4", "On the 4 Sundays of Advent 1 – 4 candles, at Christmas (Dec 24 – 26) all 4"],
-  ["🗑️ Müll-Waggon mit echten Rolltonnen wie auf dem Abfallkalender: Deckel mit Griff, Rad hinten. Braune Tonne = ganz braun, Schwarze Tonne = schwarz, Gelbe und Grüne Tonne = schwarz mit gelbem bzw. grünem Deckel (die Grüne Tonne fährt jetzt auch richtig grün mit statt schwarz). „Gelber Sack“ bleibt Säcke", "🗑️ Bin wagon with real wheelie bins like on the waste calendar: lid with handle, wheel at the back. Brown bin = all brown, black bin = black, yellow and green bin = black with a yellow or green lid (the green bin now really rides along green instead of black). „Gelber Sack“ (yellow bag) stays bags"],
+  ["🟡 Gelber Sack fährt jetzt auch als Tonne mit gelbem Deckel mit (keine Säcke mehr), 🟤 Bio-Tonne ist schwarz mit braunem Deckel, also haben alle Tonnen den gleichen schwarzen Korpus", "🟡 Yellow bag (Gelber Sack) now also rides as a bin with a yellow lid (no more bags), 🟤 organic bin is black with a brown lid, so all bins share the same black body"],
+  ["🗑️ Müll-Waggon mit echten Rolltonnen wie auf dem Abfallkalender: Deckel mit Griff, Rad hinten. schwarzer Korpus, nur der Deckel hat die Farbe der Müllart (die Grüne Tonne fährt jetzt auch richtig grün mit statt schwarz)", "🗑️ Bin wagon with real wheelie bins like on the waste calendar: lid with handle, wheel at the back. black body, only the lid has the colour of the waste type (the green bin now really rides along green instead of black)"],
   ["🎄 Adventskranz auch an Weihnachten: An Heiligabend, am 1. und am 2. Weihnachtstag (24. – 26.12.) steht der Kranz wieder da, mit allen 4 brennenden Kerzen. Gleicher Schalter wie bisher (🕯️ Adventskranz)", "🎄 Advent wreath at Christmas too: on Christmas Eve, Christmas Day and Boxing Day (Dec 24 – 26) the wreath is back, with all 4 candles burning. Same switch as before (🕯️ Advent wreath)"],
   ["Nikolaus", "St. Nicholas"],
   ["Nur am 6. Dezember, gefüllte Stiefel", "Only on 6 December, filled boots"],
@@ -6834,7 +6831,7 @@ const AOC_EN = [
   ["Schalter suchen, z. B. Abendessen", "Search switch, e.g. dinner"],
   ["Abendessen", "Dinner"],
   ["🗑️ Müll-Kalender", "🗑️ Waste calendar"],
-  ["Am Tag vor der Abholung (ab 12 Uhr) bis zum Abholtag 12 Uhr fährt als vorletzter Wagen (vor dem Schlusswagen mit den Lampen) ein Müll-Waggon mit. Die Tonne passt zum Namen im Kalender: Gelber Sack = gelbe Säcke, Gelbe Tonne/Wertstoff = Rolltonne mit gelbem Deckel, Grüne Tonne = grüner Deckel, Papier = blauer Deckel, Bio = ganz braun, Glas = ganz grün, sonst schwarze Restmüll-Tonne. Zwei Abholungen am selben Tag = je Müllart ein eigener Waggon. Geht auch mit einem an/aus-Schalter oder einem Sensor, der die Tage zählt (1 = morgen).", "From the day before collection (from 12 noon) until 12 noon on collection day, a waste wagon rides along as the second-to-last wagon (before the end wagon with the lamps). The bin matches the name in the calendar: yellow bag (Gelber Sack) = yellow bags, yellow bin/recycling (Gelbe Tonne/Wertstoff) = wheelie bin with a yellow lid, green bin (Grüne Tonne) = green lid, paper (Papier) = blue lid, organic (Bio) = all brown, glass (Glas) = all green, otherwise a black general waste bin. Two collections on the same day = one wagon per type of waste. Also works with an on/off switch or a sensor that counts the days (1 = tomorrow)."],
+  ["Am Tag vor der Abholung (ab 12 Uhr) bis zum Abholtag 12 Uhr fährt als vorletzter Wagen (vor dem Schlusswagen mit den Lampen) ein Müll-Waggon mit. Die Tonne passt zum Namen im Kalender: Gelber Sack/Gelbe Tonne/Wertstoff = Rolltonne mit gelbem Deckel, Grüne Tonne = grüner Deckel, Papier = blauer Deckel, Bio = brauner Deckel, Glas = ganz grün, sonst schwarze Restmüll-Tonne. Zwei Abholungen am selben Tag = je Müllart ein eigener Waggon. Geht auch mit einem an/aus-Schalter oder einem Sensor, der die Tage zählt (1 = morgen).", "From the day before collection (from 12 noon) until 12 noon on collection day, a waste wagon rides along as the second-to-last wagon (before the end wagon with the lamps). The bin matches the name in the calendar: yellow bag/yellow bin/recycling (Gelber Sack/Gelbe Tonne/Wertstoff) = wheelie bin with a yellow lid, green bin (Grüne Tonne) = green lid, paper (Papier) = blue lid, organic (Bio) = brown lid, glass (Glas) = all green, otherwise a black general waste bin. Two collections on the same day = one wagon per type of waste. Also works with an on/off switch or a sensor that counts the days (1 = tomorrow)."],
   ["Kalender suchen, z. B. Abfall", "Search calendar, e.g. waste"],
   ["Müll", "Waste"],
   ["🎃 Halloween-Schalter", "🎃 Halloween switch"],
@@ -7440,7 +7437,7 @@ class AmbientOverlayCardEditor extends HTMLElement {
       if (c.santa_sensor) sum.push(c.train_countdown === "off" ? "Weihnachten" : "Weihnachten 🎄");
       if (c.dinner_sensor) sum.push("Abendessen");
       set += this._picker(scope, "🗑️ Müll-Kalender", "garbage_entity", ["calendar", "binary_sensor", "input_boolean", "sensor"],
-        "Am Tag vor der Abholung (ab 12 Uhr) bis zum Abholtag 12 Uhr fährt als vorletzter Wagen (vor dem Schlusswagen mit den Lampen) ein Müll-Waggon mit. Die Tonne passt zum Namen im Kalender: Gelber Sack = gelbe Säcke, Gelbe Tonne/Wertstoff = Rolltonne mit gelbem Deckel, Grüne Tonne = grüner Deckel, Papier = blauer Deckel, Bio = ganz braun, Glas = ganz grün, sonst schwarze Restmüll-Tonne. Zwei Abholungen am selben Tag = je Müllart ein eigener Waggon. Geht auch mit einem an/aus-Schalter oder einem Sensor, der die Tage zählt (1 = morgen).",
+        "Am Tag vor der Abholung (ab 12 Uhr) bis zum Abholtag 12 Uhr fährt als vorletzter Wagen (vor dem Schlusswagen mit den Lampen) ein Müll-Waggon mit. Die Tonne passt zum Namen im Kalender: Gelber Sack/Gelbe Tonne/Wertstoff = Rolltonne mit gelbem Deckel, Grüne Tonne = grüner Deckel, Papier = blauer Deckel, Bio = brauner Deckel, Glas = ganz grün, sonst schwarze Restmüll-Tonne. Zwei Abholungen am selben Tag = je Müllart ein eigener Waggon. Geht auch mit einem an/aus-Schalter oder einem Sensor, der die Tage zählt (1 = morgen).",
         "Kalender suchen, z. B. Abfall");
       if (c.garbage_entity) {
         const gb = garbageList(c, this._hass);
