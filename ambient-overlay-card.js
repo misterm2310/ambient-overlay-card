@@ -5,7 +5,7 @@
 
 // 🏷️ Versionsnummer: Wird sie erhöht und auf GitHub hochgeladen, legt
 // GitHub automatisch ein Release an (z. B. v1.0.9). Beta: "1.1.0-beta.1".
-const CARD_VERSION = "1.0.25-beta.1";
+const CARD_VERSION = "1.0.25-beta.2";
 
 /* ============================== CREDITS ============================== */
 // 🎩 Mister-M-Logo direkt in der Datei (die Karte ist nur eine einzige Datei,
@@ -1375,8 +1375,13 @@ function renderSpider(cfg, hass, hostEl) {
 // Termins + Startzeit), mit einem an/aus-Schalter oder einem Sensor, der
 // die Tage bis zur Abholung zählt (1 = morgen, 0 = heute).
 // Aktiv = ab 12 Uhr am Tag vorher bis 12 Uhr am Abholtag.
+// Reihenfolge zählt: „Gelber Sack“ = Säcke, „Gelbe Tonne“/Wertstoff = Tonne mit
+// gelbem Deckel, „Grüne Tonne“ = Tonne mit grünem Deckel (wie auf Marcos
+// Abfallkalender), Glas = ganz grüne Tonne.
 const GARBAGE_KINDS = [
-  ["yellow", /gelb|wertstoff|verpackung|plastik|leichtverp/i],
+  ["yellow", /sack|säcke|saecke/i],
+  ["yellowbin", /gelb|wertstoff|verpackung|plastik|leichtverp/i],
+  ["green", /grün|gruen/i],
   ["paper", /papier|pappe|blau/i],
   ["bio", /bio|kompost|braun/i],
   ["glass", /glas/i],
@@ -1450,26 +1455,34 @@ function garbageCargo(kind) {
       <path d="M${x + 5},${31 - h} l2,-5 2,5" fill="none" stroke="#8a7400" stroke-width="1.4"/>`;
     return `${sack(10, 22)}${sack(34, 26)}${sack(58, 21)}`;
   }
-  // Tonne wie ein Tret-Mülleimer: kantig, nach oben breiter, Deckel ZU,
-  // Rand-Wulst, unten vorne eine Aussparung mit kleinem Pedal.
-  // Farben: [Korpus, Schatten/Kante, Glanz]
+  // 🗑️ Rolltonne wie auf Marcos Abfallkalender (13.12.): oben etwas breiter,
+  // Deckel mit Griff-Lasche vorne und Griffstange hinten, zwei Rillen
+  // vorne, hinten rechts ein Rad. Schwarzer Korpus, nur der Deckel hat die
+  // Farbe der Müllart (Bio = ganz braun, Glas = ganz grün).
+  // Farben: [Korpus, Korpus-Kante, Korpus-Glanz, Deckel, Deckel-Kante, Deckel-Glanz]
+  // Schwarze Teile haben Kante #111 -> bekommen vom Zug den hellen Rand.
+  const black = ["#2f333b", "#111", "#5d636d"];
   const col = {
-    rest: ["#33373c", "#16181b", "#5a6068"],
-    paper: ["#1f5fc4", "#123a78", "#5b8fe0"],
-    bio: ["#8a5530", "#4f2f18", "#b07a52"],
-    glass: ["#2f9a4a", "#1b5c2c", "#62c27a"],
-  }[kind] || ["#33373c", "#16181b", "#5a6068"];
-  const bin = (x) => `<g transform="translate(0,-1.5)">
-    <path d="M${x + 1},11 L${x + 27},11 L${x + 25},30.5 Q${x + 25},32 ${x + 23.5},32 L${x + 4.5},32 Q${x + 3},32 ${x + 3},30.5 Z" fill="${col[0]}" stroke="${col[1]}" stroke-width="1.4"/>
-    <path d="M${x + 3.5},12 L${x + 6},12 L${x + 6.5},30 L${x + 5},30 Z" fill="${col[2]}" opacity=".55"/>
-    <path d="M${x + 9.5},32 L${x + 9.5},23 Q${x + 9.5},22 ${x + 10.5},22 L${x + 17.5},22 Q${x + 18.5},22 ${x + 18.5},23 L${x + 18.5},32 Z" fill="${col[1]}"/>
-    <rect x="${x + 8.5}" y="27" width="11" height="3" rx="1" fill="#3a3a3a" stroke="#111" stroke-width=".6"/>
-    <rect x="${x - 0.5}" y="8" width="29" height="3.5" rx="1" fill="${col[0]}" stroke="${col[1]}" stroke-width="1.2"/>
-    <path d="M${x},8 L${x + 1.5},3 Q${x + 2},2 ${x + 3},2 L${x + 25},2 Q${x + 26},2 ${x + 26.5},3 L${x + 28},8 Z" fill="${col[0]}" stroke="${col[1]}" stroke-width="1.2"/>
-    <path d="M${x + 3},4 L${x + 25},4" stroke="${col[2]}" stroke-width="1" opacity=".7"/>
-    <rect x="${x + 12}" y="0.5" width="4" height="2" rx=".6" fill="#222"/>
+    rest: [...black, "#3b404c", "#111", "#6a707b"],
+    yellowbin: [...black, "#f2c300", "#7d6400", "#ffe36a"],
+    green: [...black, "#3fa535", "#1d5a18", "#86d877"],
+    paper: [...black, "#2f6fd0", "#173f80", "#79a6ea"],
+    bio: ["#7b4a28", "#3f2412", "#a8744c", "#8c5631", "#3f2412", "#bb875e"],
+    glass: ["#2f8f45", "#164f25", "#62c27a", "#37a24f", "#164f25", "#86d89a"],
+  }[kind] || [...black, "#3b404c", "#111", "#6a707b"];
+  const bin = (x) => `<g>
+    <path d="M${x + 1},10.5 L${x + 21},10.5 L${x + 19.6},26.5 L${x + 16.2},31.5 L${x + 4},31.5 Q${x + 2.9},31.5 ${x + 2.8},30.3 Z" fill="${col[0]}" stroke="${col[1]}" stroke-width="1.2"/>
+    <path d="M${x + 3},12 L${x + 5.2},12 L${x + 5.6},29.5 L${x + 4.4},29.5 Z" fill="${col[2]}" opacity=".5"/>
+    <path d="M${x + 8.5},13.5 L${x + 8.7},29 M${x + 13.5},13.5 L${x + 13.3},29" stroke="${col[1]}" stroke-width="1" opacity=".55"/>
+    <rect x="${x + 0.4}" y="8.6" width="21.2" height="2.6" rx=".8" fill="${col[0]}" stroke="${col[1]}" stroke-width="1"/>
+    <circle cx="${x + 18.2}" cy="28.2" r="3.8" fill="#22252c"/>
+    <circle cx="${x + 18.2}" cy="28.2" r="1.3" fill="#8a919c"/>
+    <rect x="${x + 2.2}" y="1.2" width="17.6" height="3.2" rx=".9" fill="${col[3]}" stroke="${col[4]}" stroke-width=".9"/>
+    <path d="M${x - 0.8},9.2 L${x + 22.8},9.2 L${x + 22},5.2 Q${x + 21.6},4 ${x + 20.4},4 L${x + 1.6},4 Q${x + 0.4},4 ${x},5.2 Z" fill="${col[3]}" stroke="${col[4]}" stroke-width="1.1"/>
+    <path d="M${x + 1.6},5.6 L${x + 20.4},5.6" stroke="${col[5]}" stroke-width=".9" opacity=".8"/>
+    <rect x="${x + 8}" y="8.4" width="6" height="2.2" rx=".6" fill="${col[3]}" stroke="${col[4]}" stroke-width=".8"/>
   </g>`;
-  return `${bin(12)}${bin(48)}`;
+  return `${bin(17)}${bin(48)}`;
 }
 
 function renderTrain(cfg, hass, hostEl) {
@@ -6175,6 +6188,7 @@ const GROUP_TEXT = {
 // darunter die letzten Neuerungen, Neuestes oben, höchstens 15.
 // Neuerungen der laufenden Beta (nur sichtbar, wenn CARD_VERSION "-beta" enthält)
 const AOC_BETA_NEWS = [
+  "🗑️ Müll-Waggon mit echten Rolltonnen wie auf dem Abfallkalender: Deckel mit Griff, Rad hinten. Braune Tonne = ganz braun, Schwarze Tonne = schwarz, Gelbe und Grüne Tonne = schwarz mit gelbem bzw. grünem Deckel (die Grüne Tonne fährt jetzt auch richtig grün mit statt schwarz). „Gelber Sack“ bleibt Säcke",
   "🎄 Adventskranz auch an Weihnachten: An Heiligabend, am 1. und am 2. Weihnachtstag (24. – 26.12.) steht der Kranz wieder da, mit allen 4 brennenden Kerzen. Gleicher Schalter wie bisher (🕯️ Adventskranz)",
 ];
 const AOC_NEWS = [
@@ -6511,6 +6525,7 @@ const AOC_EN = [
   ["10. – 11. November, Laternenumzug", "10 – 11 November, lantern parade"],
   ["Adventskranz", "Advent wreath"],
   ["An den 4 Advent-Sonntagen 1 – 4 Kerzen, an Weihnachten (24. – 26.12.) alle 4", "On the 4 Sundays of Advent 1 – 4 candles, at Christmas (Dec 24 – 26) all 4"],
+  ["🗑️ Müll-Waggon mit echten Rolltonnen wie auf dem Abfallkalender: Deckel mit Griff, Rad hinten. Braune Tonne = ganz braun, Schwarze Tonne = schwarz, Gelbe und Grüne Tonne = schwarz mit gelbem bzw. grünem Deckel (die Grüne Tonne fährt jetzt auch richtig grün mit statt schwarz). „Gelber Sack“ bleibt Säcke", "🗑️ Bin wagon with real wheelie bins like on the waste calendar: lid with handle, wheel at the back. Brown bin = all brown, black bin = black, yellow and green bin = black with a yellow or green lid (the green bin now really rides along green instead of black). „Gelber Sack“ (yellow bag) stays bags"],
   ["🎄 Adventskranz auch an Weihnachten: An Heiligabend, am 1. und am 2. Weihnachtstag (24. – 26.12.) steht der Kranz wieder da, mit allen 4 brennenden Kerzen. Gleicher Schalter wie bisher (🕯️ Adventskranz)", "🎄 Advent wreath at Christmas too: on Christmas Eve, Christmas Day and Boxing Day (Dec 24 – 26) the wreath is back, with all 4 candles burning. Same switch as before (🕯️ Advent wreath)"],
   ["Nikolaus", "St. Nicholas"],
   ["Nur am 6. Dezember, gefüllte Stiefel", "Only on 6 December, filled boots"],
@@ -6819,7 +6834,7 @@ const AOC_EN = [
   ["Schalter suchen, z. B. Abendessen", "Search switch, e.g. dinner"],
   ["Abendessen", "Dinner"],
   ["🗑️ Müll-Kalender", "🗑️ Waste calendar"],
-  ["Am Tag vor der Abholung (ab 12 Uhr) bis zum Abholtag 12 Uhr fährt als vorletzter Wagen (vor dem Schlusswagen mit den Lampen) ein Müll-Waggon mit. Die Tonne passt zum Namen im Kalender: Gelber Sack/Wertstoff = gelbe Säcke, Papier = blau, Bio = braun, Glas = grün, sonst schwarze Restmüll-Tonne. Zwei Abholungen am selben Tag = je Müllart ein eigener Waggon. Geht auch mit einem an/aus-Schalter oder einem Sensor, der die Tage zählt (1 = morgen).", "From the day before collection (from 12 noon) until 12 noon on collection day, a waste wagon rides along as the second-to-last wagon (before the end wagon with the lamps). The bin matches the name in the calendar: yellow bag/recycling (Gelber Sack/Wertstoff) = yellow bags, paper (Papier) = blue, organic (Bio) = brown, glass (Glas) = green, otherwise a black general waste bin. Two collections on the same day = one wagon per type of waste. Also works with an on/off switch or a sensor that counts the days (1 = tomorrow)."],
+  ["Am Tag vor der Abholung (ab 12 Uhr) bis zum Abholtag 12 Uhr fährt als vorletzter Wagen (vor dem Schlusswagen mit den Lampen) ein Müll-Waggon mit. Die Tonne passt zum Namen im Kalender: Gelber Sack = gelbe Säcke, Gelbe Tonne/Wertstoff = Rolltonne mit gelbem Deckel, Grüne Tonne = grüner Deckel, Papier = blauer Deckel, Bio = ganz braun, Glas = ganz grün, sonst schwarze Restmüll-Tonne. Zwei Abholungen am selben Tag = je Müllart ein eigener Waggon. Geht auch mit einem an/aus-Schalter oder einem Sensor, der die Tage zählt (1 = morgen).", "From the day before collection (from 12 noon) until 12 noon on collection day, a waste wagon rides along as the second-to-last wagon (before the end wagon with the lamps). The bin matches the name in the calendar: yellow bag (Gelber Sack) = yellow bags, yellow bin/recycling (Gelbe Tonne/Wertstoff) = wheelie bin with a yellow lid, green bin (Grüne Tonne) = green lid, paper (Papier) = blue lid, organic (Bio) = all brown, glass (Glas) = all green, otherwise a black general waste bin. Two collections on the same day = one wagon per type of waste. Also works with an on/off switch or a sensor that counts the days (1 = tomorrow)."],
   ["Kalender suchen, z. B. Abfall", "Search calendar, e.g. waste"],
   ["Müll", "Waste"],
   ["🎃 Halloween-Schalter", "🎃 Halloween switch"],
@@ -7425,7 +7440,7 @@ class AmbientOverlayCardEditor extends HTMLElement {
       if (c.santa_sensor) sum.push(c.train_countdown === "off" ? "Weihnachten" : "Weihnachten 🎄");
       if (c.dinner_sensor) sum.push("Abendessen");
       set += this._picker(scope, "🗑️ Müll-Kalender", "garbage_entity", ["calendar", "binary_sensor", "input_boolean", "sensor"],
-        "Am Tag vor der Abholung (ab 12 Uhr) bis zum Abholtag 12 Uhr fährt als vorletzter Wagen (vor dem Schlusswagen mit den Lampen) ein Müll-Waggon mit. Die Tonne passt zum Namen im Kalender: Gelber Sack/Wertstoff = gelbe Säcke, Papier = blau, Bio = braun, Glas = grün, sonst schwarze Restmüll-Tonne. Zwei Abholungen am selben Tag = je Müllart ein eigener Waggon. Geht auch mit einem an/aus-Schalter oder einem Sensor, der die Tage zählt (1 = morgen).",
+        "Am Tag vor der Abholung (ab 12 Uhr) bis zum Abholtag 12 Uhr fährt als vorletzter Wagen (vor dem Schlusswagen mit den Lampen) ein Müll-Waggon mit. Die Tonne passt zum Namen im Kalender: Gelber Sack = gelbe Säcke, Gelbe Tonne/Wertstoff = Rolltonne mit gelbem Deckel, Grüne Tonne = grüner Deckel, Papier = blauer Deckel, Bio = ganz braun, Glas = ganz grün, sonst schwarze Restmüll-Tonne. Zwei Abholungen am selben Tag = je Müllart ein eigener Waggon. Geht auch mit einem an/aus-Schalter oder einem Sensor, der die Tage zählt (1 = morgen).",
         "Kalender suchen, z. B. Abfall");
       if (c.garbage_entity) {
         const gb = garbageList(c, this._hass);
