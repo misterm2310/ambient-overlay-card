@@ -5,7 +5,7 @@
 
 // 🏷️ Versionsnummer: Wird sie erhöht und auf GitHub hochgeladen, legt
 // GitHub automatisch ein Release an (z. B. v1.0.9). Beta: "1.1.0-beta.1".
-const CARD_VERSION = "1.0.25-beta.3";
+const CARD_VERSION = "1.0.25-beta.4";
 
 /* ============================== CREDITS ============================== */
 // 🎩 Mister-M-Logo direkt in der Datei (die Karte ist nur eine einzige Datei,
@@ -1108,6 +1108,18 @@ function renderStorm(cfg, hass, hostEl) {
 // dem Kasten (aus der Uhrzeit, wie bisher). Dazu kommen nur kleine
 // Wipp-Animationen (4 Rentiere, Nase) - kein Filter, kein
 // Schatten, keine Zufallszahlen pro Bild.
+//
+// 🎲 Jeder Durchflug ist anders: eigene Höhe im oberen Drittel und
+// abwechselnd von rechts nach links / von links nach rechts (Wunsch aus
+// GitHub-Diskussion #7). Gewechselt wird nur am Ende eines Durchlaufs
+// (animationiteration), dann ist der Schlitten unsichtbar draußen.
+// Kostet nichts extra: nur "top" und ein Spiegel-Schalter am Kasten.
+function santaFlight(n) {
+  // Pseudo-Zufall aus der Durchflug-Nummer (gleiche Nummer = gleiche Bahn)
+  const r = Math.abs(Math.sin(n * 12.9898 + 4.1414) * 43758.5453) % 1;
+  return { top: +(4 + r * 22).toFixed(1), ltr: n % 2 === 1 };
+}
+
 function renderSanta(cfg, hass, hostEl) {
   const opacity = getOpacityValue(cfg.opacity_preset || "medium");
   const isHigh = (cfg.opacity_preset || "medium") === "high";
@@ -1120,7 +1132,8 @@ function renderSanta(cfg, hass, hostEl) {
   // Gelegentlich (etwa jeder 3. Durchflug) verliert der Schlitten ein
   // Päckchen vom Stapel - deterministisch nach Durchflug-Nummer, damit
   // ein Neu-Rendern mitten im Flug es nicht plötzlich verschwinden lässt.
-  const flightNumber = Math.floor(nowSec / interval);
+  const flightNumber = Number.isFinite(cfg._santaFlight) ? cfg._santaFlight : Math.floor(nowSec / interval);
+  const flight0 = santaFlight(flightNumber);
   const dropsGift = flightNumber % 3 === 0;
   const giftStartPct = (flightPct * 0.35).toFixed(2);
   const giftEndPct = (flightPct * 0.85).toFixed(2);
@@ -1136,6 +1149,8 @@ function renderSanta(cfg, hass, hostEl) {
       position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
       pointer-events: none; z-index: 9999; overflow: hidden;
     }
+    /* Von links nach rechts = ganzes Bild spiegeln (Schlitten schaut dann nach rechts) */
+    .santa-container.santa-ltr { transform: scaleX(-1); }
     .santa-sleigh-box {
       position: absolute; top: 8vh; right: -310px; width: 292px; height: 52px;
       animation: santa-fly ${interval}s linear infinite; animation-delay: ${delaySec}s; will-change: transform;
@@ -1192,8 +1207,8 @@ function renderSanta(cfg, hass, hostEl) {
   ).join("");
 
   const html = `
-    <div class="santa-container" style="opacity:${finalOpacity};" aria-hidden="true">
-      <div class="santa-sleigh-box">
+    <div class="santa-container${flight0.ltr ? " santa-ltr" : ""}" style="opacity:${finalOpacity};" aria-hidden="true" data-flight="${flightNumber}">
+      <div class="santa-sleigh-box" style="top:${flight0.top}vh">
         <svg viewBox="-16 -28 506 90" preserveAspectRatio="xMidYMid meet">
           <defs>
             ${deer}
@@ -1256,7 +1271,22 @@ function renderSanta(cfg, hass, hostEl) {
       </div>
     </div>
   `;
-  return { css, html };
+  // Nach jedem Durchlauf neue Höhe + Richtung
+  const mount = (div) => {
+    const wrap = div.querySelector(".santa-container");
+    const box = div.querySelector(".santa-sleigh-box");
+    if (!wrap || !box) return;
+    let n = flightNumber;
+    box.addEventListener("animationiteration", (e) => {
+      if (e.target !== box) return;
+      n += 1;
+      const f = santaFlight(n);
+      box.style.top = f.top + "vh";
+      wrap.classList.toggle("santa-ltr", f.ltr);
+      wrap.dataset.flight = String(n);
+    });
+  };
+  return { css, html, mount };
 }
 
 function buildCornerWebSvg(spokeCount, ringCount) {
@@ -6183,6 +6213,7 @@ const GROUP_TEXT = {
 // darunter die letzten Neuerungen, Neuestes oben, höchstens 15.
 // Neuerungen der laufenden Beta (nur sichtbar, wenn CARD_VERSION "-beta" enthält)
 const AOC_BETA_NEWS = [
+  "🎅 Weihnachtsmann-Schlitten fliegt bei jedem Durchflug auf einer anderen Höhe im oberen Drittel und kommt abwechselnd von rechts und von links, Wunsch aus GitHub-Diskussion #7",
   "🟡 Gelber Sack fährt jetzt auch als Tonne mit gelbem Deckel mit (keine Säcke mehr), 🟤 Bio-Tonne ist schwarz mit braunem Deckel, also haben alle Tonnen den gleichen schwarzen Korpus",
   "🗑️ Müll-Waggon mit echten Rolltonnen wie auf dem Abfallkalender: Deckel mit Griff, Rad hinten. schwarzer Korpus, nur der Deckel hat die Farbe der Müllart (die Grüne Tonne fährt jetzt auch richtig grün mit statt schwarz)",
   "🎄 Adventskranz auch an Weihnachten: An Heiligabend, am 1. und am 2. Weihnachtstag (24. – 26.12.) steht der Kranz wieder da, mit allen 4 brennenden Kerzen. Gleicher Schalter wie bisher (🕯️ Adventskranz)",
@@ -6452,6 +6483,7 @@ const EDITOR_CSS = `
 // 🇬🇧 Übersetzungen [Deutsch, Englisch] - genutzt von T() und TH() (oben bei
 // SPRACHE). Ganze Sätze und Satzteile; längere Treffer gehen vor kürzeren.
 const AOC_EN = [
+  ["🎅 Weihnachtsmann-Schlitten fliegt bei jedem Durchflug auf einer anderen Höhe im oberen Drittel und kommt abwechselnd von rechts und von links, Wunsch aus GitHub-Diskussion #7", "🎅 Santa's sleigh flies at a different height in the upper third on every pass and comes alternately from the right and from the left, request from GitHub discussion #7"],
   ["📏 Größe der Feiertags-Symbole wählbar (Klein, Mittel, Groß), Wunsch aus GitHub-Diskussion #4", "📏 Size of the holiday symbols selectable (small, medium, large), request from GitHub discussion #4"],
   ["📐 Ecke für den Adventskranz wählbar, 👢 Nikolaus-Stiefel bleiben immer unten, Wunsch aus GitHub-Diskussion #4", "📐 Corner for the Advent wreath selectable, 👢 St. Nicholas boots always stay at the bottom, request from GitHub discussion #4"],
   ["🌙 Mond und ☀️ Sonne bei der Wetter-Automatik einzeln abschaltbar (moon / sun), Wunsch aus GitHub-Issue #5", "🌙 Moon and ☀️ sun in the weather automation can be switched off individually (moon / sun), request from GitHub issue #5"],

@@ -16,6 +16,7 @@ const fakeHass = (weather, sun = "above_horizon") => ({
   states: {
     "weather.home": { entity_id: "weather.home", state: weather, attributes: { temperature: weather === "snowy" ? -2 : 8, wind_speed: 10 } },
     "sun.sun": { entity_id: "sun.sun", state: sun, attributes: {} },
+    "input_boolean.weihnachten": { entity_id: "input_boolean.weihnachten", state: "on", attributes: {} },
   },
   themes: { darkMode: false }, language: "de", locale: { language: "de" },
 });
@@ -78,6 +79,25 @@ await run("sonne-aus", { event: "weather_auto", weather_entity: "weather.home", 
 await run("mond", { event: "weather_auto", weather_entity: "weather.home" }, "rainy", ".moon-container", { sun: "below_horizon" });
 await run("mond-aus", { event: "weather_auto", weather_entity: "weather.home", moon: false }, "rainy", ".moon-container", { sun: "below_horizon" });
 await run("zug", { event: "train" }, "sunny", ".train-wheel");
+// 🎅 Schlitten: jeder Durchflug eigene Höhe, Richtung wechselt (Diskussion #7)
+{
+  const santaState = (page) => page.evaluate(() => {
+    let r = null;
+    const walk = (x) => { const w = x.querySelector(".santa-container"); if (w && !r) { const b = w.querySelector(".santa-sleigh-box"); r = { ltr: w.classList.contains("santa-ltr"), top: b.style.top, flight: w.dataset.flight }; } x.querySelectorAll("*").forEach((y) => y.shadowRoot && walk(y.shadowRoot)); };
+    walk(document); return r;
+  });
+  const { page, errs } = await cardPage({ event: "holidays", santa_sensor: "input_boolean.weihnachten", _santaFlight: 0 }, "sunny", { now: new Date("2026-12-14T12:00:00") });
+  const s0 = await santaState(page);
+  // Ende eines Durchlaufs vorspielen
+  await page.evaluate(() => {
+    const walk = (x) => { const b = x.querySelector(".santa-sleigh-box"); if (b) b.dispatchEvent(new AnimationEvent("animationiteration", { animationName: "santa-fly" })); x.querySelectorAll("*").forEach((y) => y.shadowRoot && walk(y.shadowRoot)); };
+    walk(document);
+  });
+  const s1 = await santaState(page);
+  res.schlitten = { s0, s1 };
+  allErrs.push(...errs.map((e) => `schlitten: ${e}`));
+  await page.close();
+}
 // 🎉 Feiertage: Halloween am 31.10., Adventskranz am 1. Advent 2026 (29.11.), aber nicht am Montag danach
 await run("halloween", { event: "holidays" }, "sunny", ".pumpkin, .ghost-box, .witch-box", { now: new Date("2026-10-31T12:00:00") });
 await run("advent", { event: "holidays" }, "sunny", ".advent", { now: new Date("2026-11-29T12:00:00") });
@@ -251,6 +271,10 @@ check("☃️ Schneedecke aus: unten bleibt nichts liegen", res["schneedecke-aus
 check("🌙 Mond nachts da", res.mond > 0);
 check("🌙 Mond aus: nachts kein Mond", res["mond-aus"] === 0);
 check("🚂 Zug: Räder sind da", res.zug > 0);
+{ const { s0, s1 } = res.schlitten || {};
+  const vh = (t) => parseFloat(t);
+  check("🎅 Schlitten: 1. Flug von rechts, Höhe im oberen Drittel", s0 && !s0.ltr && vh(s0.top) >= 4 && vh(s0.top) <= 26);
+  check("🎅 Schlitten: nächster Flug von links, andere Höhe", s1 && s1.ltr && s1.flight === "1" && s1.top !== s0.top && vh(s1.top) >= 4 && vh(s1.top) <= 26); }
 check("🎃 Halloween am 31.10.: Kürbis, Gespenst oder Hexe da", res.halloween > 0);
 check("🕯️ Adventskranz am 1. Advent da", res.advent > 0);
 check("🕯️ Adventskranz am Montag danach wieder weg", res["advent-montag"] === 0);
