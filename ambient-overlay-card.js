@@ -5,7 +5,7 @@
 
 // 🏷️ Versionsnummer: Wird sie erhöht und auf GitHub hochgeladen, legt
 // GitHub automatisch ein Release an (z. B. v1.0.9). Beta: "1.1.0-beta.1".
-const CARD_VERSION = "1.0.25-beta.4";
+const CARD_VERSION = "1.0.25";
 
 /* ============================== CREDITS ============================== */
 // 🎩 Mister-M-Logo direkt in der Datei (die Karte ist nur eine einzige Datei,
@@ -6212,13 +6212,12 @@ const GROUP_TEXT = {
 // 🆕 "Was ist neu" im Editor: oben der orange Beta-Kasten (nur bei -beta),
 // darunter die letzten Neuerungen, Neuestes oben, höchstens 15.
 // Neuerungen der laufenden Beta (nur sichtbar, wenn CARD_VERSION "-beta" enthält)
-const AOC_BETA_NEWS = [
-  "🎅 Weihnachtsmann-Schlitten fliegt bei jedem Durchflug auf einer anderen Höhe im oberen Drittel und kommt abwechselnd von rechts und von links, Wunsch aus GitHub-Diskussion #7",
-  "🟡 Gelber Sack fährt jetzt auch als Tonne mit gelbem Deckel mit (keine Säcke mehr), 🟤 Bio-Tonne ist schwarz mit braunem Deckel, also haben alle Tonnen den gleichen schwarzen Korpus",
-  "🗑️ Müll-Waggon mit echten Rolltonnen wie auf dem Abfallkalender: Deckel mit Griff, Rad hinten. schwarzer Korpus, nur der Deckel hat die Farbe der Müllart (die Grüne Tonne fährt jetzt auch richtig grün mit statt schwarz)",
-  "🎄 Adventskranz auch an Weihnachten: An Heiligabend, am 1. und am 2. Weihnachtstag (24. – 26.12.) steht der Kranz wieder da, mit allen 4 brennenden Kerzen. Gleicher Schalter wie bisher (🕯️ Adventskranz)",
-];
+const AOC_BETA_NEWS = [];
 const AOC_NEWS = [
+  ["1.0.25", "🎄 Adventskranz auch an Heiligabend und den Weihnachtstagen (24. – 26.12.) mit allen 4 brennenden Kerzen"],
+  ["1.0.25", "🗑️ Müll-Waggon mit echten Rolltonnen wie auf dem Abfallkalender: schwarzer Korpus, Deckel in der Farbe der Müllart"],
+  ["1.0.25", "🟡 Gelber Sack als Tonne mit gelbem Deckel, 🟤 Bio-Tonne mit braunem Deckel"],
+  ["1.0.25", "🎅 Weihnachtsmann-Schlitten fliegt jedes Mal auf anderer Höhe und abwechselnd von rechts und links, Wunsch aus GitHub-Diskussion #7"],
   ["1.0.24", "📏 Größe der Feiertags-Symbole wählbar (Klein, Mittel, Groß), Wunsch aus GitHub-Diskussion #4"],
   ["1.0.24", "📐 Ecke für den Adventskranz wählbar, 👢 Nikolaus-Stiefel bleiben immer unten, Wunsch aus GitHub-Diskussion #4"],
   ["1.0.24", "🌙 Mond und ☀️ Sonne bei der Wetter-Automatik einzeln abschaltbar (moon / sun), Wunsch aus GitHub-Issue #5"],
@@ -6483,6 +6482,10 @@ const EDITOR_CSS = `
 // 🇬🇧 Übersetzungen [Deutsch, Englisch] - genutzt von T() und TH() (oben bei
 // SPRACHE). Ganze Sätze und Satzteile; längere Treffer gehen vor kürzeren.
 const AOC_EN = [
+  ["🎄 Adventskranz auch an Heiligabend und den Weihnachtstagen (24. – 26.12.) mit allen 4 brennenden Kerzen", "🎄 Advent wreath also on Christmas Eve and Christmas Day/Boxing Day (24 – 26 Dec) with all 4 candles burning"],
+  ["🗑️ Müll-Waggon mit echten Rolltonnen wie auf dem Abfallkalender: schwarzer Korpus, Deckel in der Farbe der Müllart", "🗑️ Garbage wagon with real wheelie bins like on the waste calendar: black body, lid in the colour of the waste type"],
+  ["🟡 Gelber Sack als Tonne mit gelbem Deckel, 🟤 Bio-Tonne mit braunem Deckel", "🟡 Yellow bag as a bin with a yellow lid, 🟤 organic bin with a brown lid"],
+  ["🎅 Weihnachtsmann-Schlitten fliegt jedes Mal auf anderer Höhe und abwechselnd von rechts und links, Wunsch aus GitHub-Diskussion #7", "🎅 Santa's sleigh flies at a different height each time and alternately from right and left, request from GitHub discussion #7"],
   ["🎅 Weihnachtsmann-Schlitten fliegt bei jedem Durchflug auf einer anderen Höhe im oberen Drittel und kommt abwechselnd von rechts und von links, Wunsch aus GitHub-Diskussion #7", "🎅 Santa's sleigh flies at a different height in the upper third on every pass and comes alternately from the right and from the left, request from GitHub discussion #7"],
   ["📏 Größe der Feiertags-Symbole wählbar (Klein, Mittel, Groß), Wunsch aus GitHub-Diskussion #4", "📏 Size of the holiday symbols selectable (small, medium, large), request from GitHub discussion #4"],
   ["📐 Ecke für den Adventskranz wählbar, 👢 Nikolaus-Stiefel bleiben immer unten, Wunsch aus GitHub-Diskussion #4", "📐 Corner for the Advent wreath selectable, 👢 St. Nicholas boots always stay at the bottom, request from GitHub discussion #4"],
