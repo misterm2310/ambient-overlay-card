@@ -16,6 +16,7 @@ const fakeHass = (weather, sun = "above_horizon") => ({
   states: {
     "weather.home": { entity_id: "weather.home", state: weather, attributes: { temperature: weather === "snowy" ? -2 : 8, wind_speed: 10 } },
     "sun.sun": { entity_id: "sun.sun", state: sun, attributes: {} },
+    "sensor.season": { entity_id: "sensor.season", state: "winter", attributes: {} },
     "input_boolean.weihnachten": { entity_id: "input_boolean.weihnachten", state: "on", attributes: {} },
   },
   themes: { darkMode: false }, language: "de", locale: { language: "de" },
@@ -79,6 +80,9 @@ await run("sonne-aus", { event: "weather_auto", weather_entity: "weather.home", 
 await run("mond", { event: "weather_auto", weather_entity: "weather.home" }, "rainy", ".moon-container", { sun: "below_horizon" });
 await run("mond-aus", { event: "weather_auto", weather_entity: "weather.home", moon: false }, "rainy", ".moon-container", { sun: "below_horizon" });
 await run("zug", { event: "train" }, "sunny", ".train-wheel");
+// 🧊 Winter: Funkelsterne unter den Eiszapfen (Wenig 6, Viel 16), keine Glitzer-Kreuze mehr
+await run("winter", { event: "seasons", season_entity: "sensor.season", count_preset: "low" }, "sunny", ".ic-star");
+await run("winter-viel", { event: "seasons", season_entity: "sensor.season", count_preset: "high" }, "sunny", ".ic-star");
 // 🎅 Schlitten: jeder Durchflug eigene Höhe, Richtung wechselt (Diskussion #7)
 {
   const santaState = (page) => page.evaluate(() => {
@@ -295,6 +299,7 @@ check("☀️🌙 Sonne + Mond aus: Kranz darf nach oben rechts", wf.kranz && wf
 check("📐 Editor: alle 4 Ecken ohne Sonne/Eule", res.eckenEditor.alone === "bottom_left,bottom_right,top_left,top_right");
 check("📐 Editor: mit Wetter + Eule nur die unteren Ecken", res.eckenEditor.both === "bottom_left,bottom_right");
 check("☀️🌙 Editor: Sonne + Mond aus → oben rechts frei", res.eckenEditor.skyOff === "bottom_left,bottom_right,top_left,top_right");
+check("🧊 Winter: 6 bzw. 16 Funkelsterne", res.winter === 6 && res["winter-viel"] === 16);
 check("☀️ Sonne bei sonnig da", res.sonne > 0);
 check("☀️ Sonne aus: keine Sonne", res["sonne-aus"] === 0);
 check("🛠️ Editor öffnet mit Effekt-Kacheln", res.editor.tiles > 0 && res.editor.text > 0);

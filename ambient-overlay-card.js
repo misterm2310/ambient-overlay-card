@@ -5,7 +5,7 @@
 
 // 🏷️ Versionsnummer: Wird sie erhöht und auf GitHub hochgeladen, legt
 // GitHub automatisch ein Release an (z. B. v1.0.9). Beta: "1.1.0-beta.1".
-const CARD_VERSION = "1.0.25";
+const CARD_VERSION = "1.0.26-beta.1";
 
 /* ============================== CREDITS ============================== */
 // 🎩 Mister-M-Logo direkt in der Datei (die Karte ist nur eine einzige Datei,
@@ -597,7 +597,7 @@ function mapWeatherStateToEvents(state) {
 }
 
 const COUNT_IS_INTERVAL_TEXT = {
-  seasons: "Frühling: Menge der Blüten · Sommer: Anzahl der Bienen · Herbst: wie oft ein Windstoß Laub bringt (Wenig ≈ alle 5-6 Min., Mittel ≈ alle 3-4 Min., Viel ≈ alle 1-2 Min.) · Winter: Anzahl der glitzernden Eiskristalle.",
+  seasons: "Frühling: Menge der Blüten · Sommer: Anzahl der Bienen · Herbst: wie oft ein Windstoß Laub bringt (Wenig ≈ alle 5-6 Min., Mittel ≈ alle 3-4 Min., Viel ≈ alle 1-2 Min.) · Winter: Anzahl der Funkelsterne.",
   dog: "Wie oft der Labrador durchläuft: Wenig ≈ alle 5-6 Min., Mittel ≈ alle 3-4 Min., Viel ≈ alle 1-2 Min. (keine Partikelmenge, da es nur einen Hund gibt).",
   train: "Wie oft ein Zug vorbeifährt (Dampflok oder Schnellzug): Wenig ≈ alle 5-6 Min., Mittel ≈ alle 3-4 Min., Viel ≈ alle 1-2 Min. (keine Partikelmenge, da es nur eine gibt).",
 
@@ -3211,6 +3211,42 @@ function renderWishStar(cfg, hass, hostEl) {
   return { css, html };
 }
 
+// Funkel-Ablauf der Sterne, gemeinsam für den Nachthimmel (Wetter) und die
+// Funkelsterne unter den Eiszapfen (Jahreszeiten → Winter).
+const STAR_TELEPORT_KEYFRAMES = `
+    /* Ein einziges gemeinsames Keyframe für ALLE Sterne. Sanft aufblitzen
+       (4%), lange ruhig halten (14%), sanft verblassen (3%), dann in
+       einem winzigen 0,4%-Fenster mit Deckkraft explizit auf 0 vor UND
+       nach dem Sprung lautlos zur nächsten Position (translate) springen. */
+    @keyframes star-teleport-cycle {
+      0%     { opacity: 0; transform: translate(0,0) scale(0.3); }
+      4%     { opacity: var(--peak); transform: translate(0,0) scale(1.1); }
+      18%    { opacity: var(--peak); transform: translate(0,0) scale(1); }
+      21%    { opacity: 0; transform: translate(0,0) scale(0.3); }
+      23.8%  { opacity: 0; transform: translate(0,0) scale(0.3); }
+      24.2%  { opacity: 0; transform: translate(var(--dx2),var(--dy2)) scale(0.3); }
+      25%    { opacity: 0; transform: translate(var(--dx2),var(--dy2)) scale(0.3); }
+      29%    { opacity: var(--peak); transform: translate(var(--dx2),var(--dy2)) scale(1.1); }
+      43%    { opacity: var(--peak); transform: translate(var(--dx2),var(--dy2)) scale(1); }
+      46%    { opacity: 0; transform: translate(var(--dx2),var(--dy2)) scale(0.3); }
+      48.8%  { opacity: 0; transform: translate(var(--dx2),var(--dy2)) scale(0.3); }
+      49.2%  { opacity: 0; transform: translate(var(--dx3),var(--dy3)) scale(0.3); }
+      50%    { opacity: 0; transform: translate(var(--dx3),var(--dy3)) scale(0.3); }
+      54%    { opacity: var(--peak); transform: translate(var(--dx3),var(--dy3)) scale(1.1); }
+      68%    { opacity: var(--peak); transform: translate(var(--dx3),var(--dy3)) scale(1); }
+      71%    { opacity: 0; transform: translate(var(--dx3),var(--dy3)) scale(0.3); }
+      73.8%  { opacity: 0; transform: translate(var(--dx3),var(--dy3)) scale(0.3); }
+      74.2%  { opacity: 0; transform: translate(var(--dx4),var(--dy4)) scale(0.3); }
+      75%    { opacity: 0; transform: translate(var(--dx4),var(--dy4)) scale(0.3); }
+      79%    { opacity: var(--peak); transform: translate(var(--dx4),var(--dy4)) scale(1.1); }
+      93%    { opacity: var(--peak); transform: translate(var(--dx4),var(--dy4)) scale(1); }
+      96%    { opacity: 0; transform: translate(var(--dx4),var(--dy4)) scale(0.3); }
+      98.8%  { opacity: 0; transform: translate(var(--dx4),var(--dy4)) scale(0.3); }
+      99.2%  { opacity: 0; transform: translate(0,0) scale(0.3); }
+      100%   { opacity: 0; transform: translate(0,0) scale(0.3); }
+    }
+`;
+
 function renderStars(cfg, hass, hostEl) {
   // Sterne "teleportieren" zwischen 4 zufälligen Positionen, unsichtbar
   // während des Sprungs (Deckkraft VOR und NACH dem Sprung explizit auf 0
@@ -3269,37 +3305,7 @@ function renderStars(cfg, hass, hostEl) {
       animation-name: star-teleport-cycle; animation-timing-function: linear; animation-iteration-count: infinite;
       will-change: opacity, transform;
     }
-    /* Ein einziges gemeinsames Keyframe für ALLE Sterne. Sanft aufblitzen
-       (4%), lange ruhig halten (14%), sanft verblassen (3%), dann in
-       einem winzigen 0,4%-Fenster mit Deckkraft explizit auf 0 vor UND
-       nach dem Sprung lautlos zur nächsten Position (translate) springen. */
-    @keyframes star-teleport-cycle {
-      0%     { opacity: 0; transform: translate(0,0) scale(0.3); }
-      4%     { opacity: var(--peak); transform: translate(0,0) scale(1.1); }
-      18%    { opacity: var(--peak); transform: translate(0,0) scale(1); }
-      21%    { opacity: 0; transform: translate(0,0) scale(0.3); }
-      23.8%  { opacity: 0; transform: translate(0,0) scale(0.3); }
-      24.2%  { opacity: 0; transform: translate(var(--dx2),var(--dy2)) scale(0.3); }
-      25%    { opacity: 0; transform: translate(var(--dx2),var(--dy2)) scale(0.3); }
-      29%    { opacity: var(--peak); transform: translate(var(--dx2),var(--dy2)) scale(1.1); }
-      43%    { opacity: var(--peak); transform: translate(var(--dx2),var(--dy2)) scale(1); }
-      46%    { opacity: 0; transform: translate(var(--dx2),var(--dy2)) scale(0.3); }
-      48.8%  { opacity: 0; transform: translate(var(--dx2),var(--dy2)) scale(0.3); }
-      49.2%  { opacity: 0; transform: translate(var(--dx3),var(--dy3)) scale(0.3); }
-      50%    { opacity: 0; transform: translate(var(--dx3),var(--dy3)) scale(0.3); }
-      54%    { opacity: var(--peak); transform: translate(var(--dx3),var(--dy3)) scale(1.1); }
-      68%    { opacity: var(--peak); transform: translate(var(--dx3),var(--dy3)) scale(1); }
-      71%    { opacity: 0; transform: translate(var(--dx3),var(--dy3)) scale(0.3); }
-      73.8%  { opacity: 0; transform: translate(var(--dx3),var(--dy3)) scale(0.3); }
-      74.2%  { opacity: 0; transform: translate(var(--dx4),var(--dy4)) scale(0.3); }
-      75%    { opacity: 0; transform: translate(var(--dx4),var(--dy4)) scale(0.3); }
-      79%    { opacity: var(--peak); transform: translate(var(--dx4),var(--dy4)) scale(1.1); }
-      93%    { opacity: var(--peak); transform: translate(var(--dx4),var(--dy4)) scale(1); }
-      96%    { opacity: 0; transform: translate(var(--dx4),var(--dy4)) scale(0.3); }
-      98.8%  { opacity: 0; transform: translate(var(--dx4),var(--dy4)) scale(0.3); }
-      99.2%  { opacity: 0; transform: translate(0,0) scale(0.3); }
-      100%   { opacity: 0; transform: translate(0,0) scale(0.3); }
-    }
+    ${STAR_TELEPORT_KEYFRAMES}
   `;
   return { css, html: `<div class="stars-container" aria-hidden="true">${starHTML}</div>` };
 }
@@ -4403,7 +4409,7 @@ const SEASONS = [
   ["spring", "blossoms", "🌸", "Frühling", "Blüten in Rosa, Weiß und Flieder"],
   ["summer", "bee", "🐝", "Sommer", "Bienen summen kreuz und quer"],
   ["autumn", "leaves", "🍂", "Herbst", "Laub weht ab und zu durchs Bild"],
-  ["winter", "icicles", "🧊", "Winter", "Winzige Eiszapfen oben, Glitzer"],
+  ["winter", "icicles", "🧊", "Winter", "Winzige Eiszapfen oben, Funkelsterne"],
 ];
 
 // Welche Jahreszeit meldet der Sensor? Ohne Sensor (oder wenn er nichts
@@ -4529,7 +4535,20 @@ function renderBlossoms(cfg, hass, hostEl) {
 }
 
 // 🧊 Winter: ganz oben nur winzige Eiszapfen (damit nichts verdeckt wird),
-// ab und zu fällt ein Tropfen, darunter glitzern ein paar Eiskristalle.
+// ab und zu fällt ein Tropfen, darunter funkeln ein paar kleine Sterne wie bei
+// klarer Nacht: aufblitzen, verblassen, woanders wieder auftauchen.
+// Ein Stern = ein fertiges Bild (Lichtpunkt, Schein, 6 feine Zacken). Es wird
+// nur einmal gemalt, danach ändern sich nur Deckkraft und Position (Fire TV).
+function iceStarImage(color) {
+  const rays = Array.from({ length: 12 }, (_, i) => {
+    const a = (i * Math.PI) / 6;
+    const rad = i % 2 ? 1.5 : i % 6 ? 8 : 11.5; // oben und unten etwas länger
+    return `${(12 + Math.sin(a) * rad).toFixed(2)},${(12 - Math.cos(a) * rad).toFixed(2)}`;
+  }).join(" ");
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><defs><radialGradient id="g"><stop offset="0" stop-color="${color}" stop-opacity=".75"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></radialGradient></defs><circle cx="12" cy="12" r="8" fill="url(#g)"/><polygon points="${rays}" fill="${color}"/><circle cx="12" cy="12" r="2.6" fill="${color}"/></svg>`;
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+}
+
 function renderIcicles(cfg, hass, hostEl) {
   const dark = isDarkModeActive(hass, hostEl);
   const glints = { low: 6, medium: 10, high: 16 }[cfg.count_preset || "medium"] || 10;
@@ -4543,21 +4562,24 @@ function renderIcicles(cfg, hass, hostEl) {
     }
     return list;
   })[0];
-  const sparks = getCachedRandomSet("icicle-glints", 16, () => ({
-    l: Math.random() * 92 + 3, t: Math.random() * 60 + 15,
-    dur: Math.random() * 2.5 + 2.5, off: Math.random() * 10, s: Math.random() * 6 + 8,
+  const sparks = getCachedRandomSet("icicle-stars", 16, () => ({
+    p: Array.from({ length: 4 }, () => ({ l: Math.random() * 92 + 3, t: Math.random() * 60 + 15 })),
+    dur: Math.random() * 8 + 20, off: Math.random() * 28, s: Math.random() * 6 + 14, peak: Math.random() * 0.25 + 0.75,
   }));
   const ice = dark
     ? "linear-gradient(90deg, rgba(190,225,255,.55), rgba(245,252,255,.95) 45%, rgba(170,210,245,.6))"
     : "linear-gradient(90deg, rgba(120,170,215,.6), rgba(205,230,250,.95) 45%, rgba(110,160,210,.65))";
-  const glintColor = dark ? "#f4fbff" : "#7fb1de";
+  const starColor = dark ? "#ffffff" : "#5a9bd4";
   let html = icicles.map((c) => {
     let s = `<div class="icicle" style="left:${c.x.toFixed(2)}vw;width:${c.w.toFixed(2)}vw;height:${c.h.toFixed(2)}vh">${c.shine ? `<b style="animation-delay:${clockDelay(5, c.off)}s"></b>` : ""}</div>`;
     if (c.drop) s += `<div class="ic-drop" style="left:calc(${(c.x + c.w / 2).toFixed(2)}vw - 2px);top:${(c.h - 0.6).toFixed(2)}vh;animation-duration:${c.dur.toFixed(1)}s;animation-delay:${clockDelay(c.dur, c.off)}s"></div>`;
     return s;
   }).join("");
-  html += sparks.slice(0, glints).map((g) =>
-    `<div class="ic-glint" style="left:${g.l.toFixed(1)}vw;top:${g.t.toFixed(1)}vh;width:${g.s.toFixed(0)}px;height:${g.s.toFixed(0)}px;animation-duration:${g.dur.toFixed(1)}s;animation-delay:${clockDelay(g.dur, g.off)}s"></div>`).join("");
+  html += sparks.slice(0, glints).map((g) => {
+    // Die Stellen 2 – 4 als Verschiebung zur ersten Stelle (wie beim Nachthimmel)
+    const hops = g.p.slice(1).map((q, i) => `--dx${i + 2}:${(q.l - g.p[0].l).toFixed(1)}vw;--dy${i + 2}:${(q.t - g.p[0].t).toFixed(1)}vh`).join(";");
+    return `<div class="ic-star" style="left:${g.p[0].l.toFixed(1)}vw;top:${g.p[0].t.toFixed(1)}vh;width:${g.s.toFixed(0)}px;height:${g.s.toFixed(0)}px;animation-duration:${g.dur.toFixed(1)}s;animation-delay:${clockDelay(g.dur, g.off)}s;--peak:${g.peak.toFixed(2)};${hops}"></div>`;
+  }).join("");
   const css = `
     ${overlayBaseCss("icicles", `opacity:${layerOpacity(cfg)};`)}
     .icicle { position:absolute; top:0; clip-path:polygon(0 0,100% 0,50% 100%); background:${ice}; }
@@ -4566,10 +4588,9 @@ function renderIcicles(cfg, hass, hostEl) {
     .ic-drop { position:absolute; width:4px; height:6px; border-radius:50% 50% 50% 50% / 60% 60% 40% 40%;
       background:${dark ? "rgba(200,232,255,.95)" : "rgba(110,165,215,.9)"}; opacity:0; animation:ic-drip linear infinite; }
     @keyframes ic-drip { 0%,70% { opacity:0; transform:translateY(0) scale(.4); } 74% { opacity:1; transform:translateY(0) scale(1); } 100% { opacity:0; transform:translateY(70vh); } }
-    .ic-glint { position:absolute; background:${glintColor};
-      clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%);
-      animation:ic-twinkle ease-in-out infinite; }
-    @keyframes ic-twinkle { 0%,100% { opacity:.2; transform:scale(.6); } 50% { opacity:1; transform:scale(1); } }
+    .ic-star { position:absolute; background:${iceStarImage(starColor)} center / 100% 100% no-repeat;
+      animation:star-teleport-cycle linear infinite; will-change:opacity, transform; }
+    ${STAR_TELEPORT_KEYFRAMES}
   `;
   return { css, html: `<div class="icicles" aria-hidden="true">${html}</div>` };
 }
@@ -6212,7 +6233,9 @@ const GROUP_TEXT = {
 // 🆕 "Was ist neu" im Editor: oben der orange Beta-Kasten (nur bei -beta),
 // darunter die letzten Neuerungen, Neuestes oben, höchstens 15.
 // Neuerungen der laufenden Beta (nur sichtbar, wenn CARD_VERSION "-beta" enthält)
-const AOC_BETA_NEWS = [];
+const AOC_BETA_NEWS = [
+  "✨ Winter: Unter den Eiszapfen funkeln jetzt kleine Sterne wie bei klarer Nacht statt der Glitzer-Kreuze. Sie blitzen sanft auf, verblassen und tauchen woanders wieder auf",
+];
 const AOC_NEWS = [
   ["1.0.25", "🎄 Adventskranz auch an Heiligabend und den Weihnachtstagen (24. – 26.12.) mit allen 4 brennenden Kerzen"],
   ["1.0.25", "🗑️ Müll-Waggon mit echten Rolltonnen wie auf dem Abfallkalender: schwarzer Korpus, Deckel in der Farbe der Müllart"],
@@ -6482,6 +6505,7 @@ const EDITOR_CSS = `
 // 🇬🇧 Übersetzungen [Deutsch, Englisch] - genutzt von T() und TH() (oben bei
 // SPRACHE). Ganze Sätze und Satzteile; längere Treffer gehen vor kürzeren.
 const AOC_EN = [
+  ["✨ Winter: Unter den Eiszapfen funkeln jetzt kleine Sterne wie bei klarer Nacht statt der Glitzer-Kreuze. Sie blitzen sanft auf, verblassen und tauchen woanders wieder auf", "✨ Winter: small stars like on a clear night now twinkle below the icicles instead of the glitter crosses. They light up gently, fade and reappear somewhere else"],
   ["🎄 Adventskranz auch an Heiligabend und den Weihnachtstagen (24. – 26.12.) mit allen 4 brennenden Kerzen", "🎄 Advent wreath also on Christmas Eve and Christmas Day/Boxing Day (24 – 26 Dec) with all 4 candles burning"],
   ["🗑️ Müll-Waggon mit echten Rolltonnen wie auf dem Abfallkalender: schwarzer Korpus, Deckel in der Farbe der Müllart", "🗑️ Garbage wagon with real wheelie bins like on the waste calendar: black body, lid in the colour of the waste type"],
   ["🟡 Gelber Sack als Tonne mit gelbem Deckel, 🟤 Bio-Tonne mit braunem Deckel", "🟡 Yellow bag as a bin with a yellow lid, 🟤 organic bin with a brown lid"],
@@ -6550,7 +6574,7 @@ const AOC_EN = [
   ["Bienen summen kreuz und quer", "Bees buzzing all over the place"],
   ["Herbst", "Autumn"],
   ["Laub weht ab und zu durchs Bild", "Leaves blow across the screen now and then"],
-  ["Winzige Eiszapfen oben, Glitzer", "Tiny icicles at the top, glitter"],
+  ["Winzige Eiszapfen oben, Funkelsterne", "Tiny icicles at the top, twinkling stars"],
   ["29. – 31. Oktober oder Halloween-Schalter", "29 – 31 October or Halloween switch"],
   ["Martini", "St. Martin's Day"],
   ["10. – 11. November, Laternenumzug", "10 – 11 November, lantern parade"],
@@ -6946,7 +6970,7 @@ const AOC_EN = [
   ["Wie oft der Labrador durchläuft: Wenig ≈ alle 5-6 Min., Mittel ≈ alle 3-4 Min., Viel ≈ alle 1-2 Min. (keine Partikelmenge, da es nur einen Hund gibt).", "How often the Labrador runs through: Few ≈ every 5-6 min., Medium ≈ every 3-4 min., Many ≈ every 1-2 min. (no particle amount, since there is only one dog)."],
   ["Wie oft ein Zug vorbeifährt (Dampflok oder Schnellzug): Wenig ≈ alle 5-6 Min., Mittel ≈ alle 3-4 Min., Viel ≈ alle 1-2 Min. (keine Partikelmenge, da es nur eine gibt).", "How often a train passes (steam or high-speed train): Few ≈ every 5-6 min., Medium ≈ every 3-4 min., Many ≈ every 1-2 min. (no particle amount, since there is only one)."],
   ["Wie oft tagsüber ein Vogel am Häuschen vorbeifliegt: Wenig ≈ alle 100 Sek., Mittel ≈ alle 60 Sek., Viel ≈ alle 30 Sek. (nachts sitzt dort die Eule, dann ohne Wirkung).", "How often a bird flies past the birdhouse during the day: Few ≈ every 100 sec., Medium ≈ every 60 sec., Many ≈ every 30 sec. (at night the owl sits there, then it has no effect)."],
-  ["Frühling: Menge der Blüten · Sommer: Anzahl der Bienen · Herbst: wie oft ein Windstoß Laub bringt (Wenig ≈ alle 5-6 Min., Mittel ≈ alle 3-4 Min., Viel ≈ alle 1-2 Min.) · Winter: Anzahl der glitzernden Eiskristalle.", "Spring: amount of blossoms · Summer: number of bees · Autumn: how often a gust of wind brings leaves (Few ≈ every 5-6 min., Medium ≈ every 3-4 min., Many ≈ every 1-2 min.) · Winter: number of glittering ice crystals."],
+  ["Frühling: Menge der Blüten · Sommer: Anzahl der Bienen · Herbst: wie oft ein Windstoß Laub bringt (Wenig ≈ alle 5-6 Min., Mittel ≈ alle 3-4 Min., Viel ≈ alle 1-2 Min.) · Winter: Anzahl der Funkelsterne.", "Spring: amount of blossoms · Summer: number of bees · Autumn: how often a gust of wind brings leaves (Few ≈ every 5-6 min., Medium ≈ every 3-4 min., Many ≈ every 1-2 min.) · Winter: number of twinkling stars."],
   ["Halloween: Anzahl Kürbisse und Fledermäuse, wie oft Hexe und Gespenst kommen · Martini: wie oft der Laternenumzug kommt (Wenig ≈ alle 6 Min., Mittel ≈ alle 3-4 Min., Viel ≈ alle 1-2 Min.) · Adventskranz: immer gleich · Nikolaus: Anzahl Sterne · Weihnachtsmann: wie oft er vorbeifliegt · Silvester: Anzahl Raketen · Valentinstag: Anzahl Herzen · Ostern: Anzahl Eier und wie oft der Hase hoppelt.", "Halloween: number of pumpkins and bats, how often the witch and ghost come · St. Martin's Day: how often the lantern parade comes (Few ≈ every 6 min., Medium ≈ every 3-4 min., Many ≈ every 1-2 min.) · Advent wreath: always the same · St. Nicholas: number of stars · Santa Claus: how often he flies by · New Year's Eve: number of rockets · Valentine's Day: number of hearts · Easter: number of eggs and how often the bunny hops."],
   ["An welchen Tagen?", "On which days?"],
   ["Keinen Tag gewählt = jeden Tag.", "No day selected = every day."],
