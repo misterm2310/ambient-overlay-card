@@ -5,7 +5,7 @@
 
 // 🏷️ Versionsnummer: Wird sie erhöht und auf GitHub hochgeladen, legt
 // GitHub automatisch ein Release an (z. B. v1.0.9). Beta: "1.1.0-beta.1".
-const CARD_VERSION = "1.0.26-beta.1";
+const CARD_VERSION = "1.0.26";
 
 /* ============================== CREDITS ============================== */
 // 🎩 Mister-M-Logo direkt in der Datei (die Karte ist nur eine einzige Datei,
@@ -6233,10 +6233,9 @@ const GROUP_TEXT = {
 // 🆕 "Was ist neu" im Editor: oben der orange Beta-Kasten (nur bei -beta),
 // darunter die letzten Neuerungen, Neuestes oben, höchstens 15.
 // Neuerungen der laufenden Beta (nur sichtbar, wenn CARD_VERSION "-beta" enthält)
-const AOC_BETA_NEWS = [
-  "✨ Winter: Unter den Eiszapfen funkeln jetzt kleine Sterne wie bei klarer Nacht statt der Glitzer-Kreuze. Sie blitzen sanft auf, verblassen und tauchen woanders wieder auf",
-];
+const AOC_BETA_NEWS = [];
 const AOC_NEWS = [
+  ["1.0.26", "✨ Winter mit Funkelsternen: Unter den Eiszapfen funkeln kleine Sterne wie bei klarer Nacht statt der Glitzer-Kreuze"],
   ["1.0.25", "🎄 Adventskranz auch an Heiligabend und den Weihnachtstagen (24. – 26.12.) mit allen 4 brennenden Kerzen"],
   ["1.0.25", "🗑️ Müll-Waggon mit echten Rolltonnen wie auf dem Abfallkalender: schwarzer Korpus, Deckel in der Farbe der Müllart"],
   ["1.0.25", "🟡 Gelber Sack als Tonne mit gelbem Deckel, 🟤 Bio-Tonne mit braunem Deckel"],
@@ -6505,6 +6504,7 @@ const EDITOR_CSS = `
 // 🇬🇧 Übersetzungen [Deutsch, Englisch] - genutzt von T() und TH() (oben bei
 // SPRACHE). Ganze Sätze und Satzteile; längere Treffer gehen vor kürzeren.
 const AOC_EN = [
+  ["✨ Winter mit Funkelsternen: Unter den Eiszapfen funkeln kleine Sterne wie bei klarer Nacht statt der Glitzer-Kreuze", "✨ Winter with twinkling stars: small stars twinkle below the icicles like on a clear night instead of the glitter crosses"],
   ["✨ Winter: Unter den Eiszapfen funkeln jetzt kleine Sterne wie bei klarer Nacht statt der Glitzer-Kreuze. Sie blitzen sanft auf, verblassen und tauchen woanders wieder auf", "✨ Winter: small stars like on a clear night now twinkle below the icicles instead of the glitter crosses. They light up gently, fade and reappear somewhere else"],
   ["🎄 Adventskranz auch an Heiligabend und den Weihnachtstagen (24. – 26.12.) mit allen 4 brennenden Kerzen", "🎄 Advent wreath also on Christmas Eve and Christmas Day/Boxing Day (24 – 26 Dec) with all 4 candles burning"],
   ["🗑️ Müll-Waggon mit echten Rolltonnen wie auf dem Abfallkalender: schwarzer Korpus, Deckel in der Farbe der Müllart", "🗑️ Garbage wagon with real wheelie bins like on the waste calendar: black body, lid in the colour of the waste type"],
